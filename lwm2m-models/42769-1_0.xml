@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-License-Identifier: Apache-2.0
+  Copyright (c) 2026 Jonas Remmert
+
+  Object ID 42769 is in the OMA test range (42769-42800). This object
+  belongs to the waterlevel_monitor reference application only. A product
+  must register its objects in 10241-32768 or reserve a private block in
+  32769-42768 with OMNA.
+-->
+<LWM2M xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="http://www.openmobilealliance.org/tech/profiles/LWM2M-v1_1.xsd">
+  <Object ObjectType="MODefinition">
+    <Name>Waterlevel Sampler Config</Name>
+    <Description1>Sampling and reporting configuration of the waterlevel_monitor pressure sensors.</Description1>
+    <ObjectID>42769</ObjectID>
+    <ObjectURN>urn:oma:lwm2m:x:42769</ObjectURN>
+    <LWM2MVersion>1.1</LWM2MVersion>
+    <ObjectVersion>1.0</ObjectVersion>
+    <MultipleInstances>Single</MultipleInstances>
+    <Mandatory>Optional</Mandatory>
+    <Resources>
+      <Item ID="0">
+        <Name>Sampling Interval</Name>
+        <Operations>RW</Operations>
+        <MultipleInstances>Single</MultipleInstances>
+        <Mandatory>Mandatory</Mandatory>
+        <Type>Unsigned Integer</Type>
+        <RangeEnumeration>1..86400</RangeEnumeration>
+        <Units>s</Units>
+        <Description>Interval between two readings of both pressure sensors.</Description>
+      </Item>
+      <Item ID="1">
+        <Name>Report Interval</Name>
+        <Operations>RW</Operations>
+        <MultipleInstances>Single</MultipleInstances>
+        <Mandatory>Mandatory</Mandatory>
+        <Type>Unsigned Integer</Type>
+        <RangeEnumeration>1..86400</RangeEnumeration>
+        <Units>s</Units>
+        <Description>Interval between two LwM2M Send operations of the latest readings.</Description>
+      </Item>
+      <Item ID="2">
+        <Name>Pressure Zero Offset</Name>
+        <Operations>RW</Operations>
+        <MultipleInstances>Single</MultipleInstances>
+        <Mandatory>Optional</Mandatory>
+        <Type>Float</Type>
+        <RangeEnumeration></RangeEnumeration>
+        <Units>Pa</Units>
+        <Description>Calibration offset that the device adds to the water pressure (3323/0) before it reports the value.</Description>
+      </Item>
+    </Resources>
+    <Description2></Description2>
+  </Object>
+</LWM2M>
