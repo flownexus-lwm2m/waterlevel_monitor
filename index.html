@@ -7,8 +7,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="flownexus customer app example that shows the water level of tanks from two LPS28DFW pressure sensors per device." name="description" />
 
-    <title>Waterlevel Monitor Documentation &#8212; Waterlevel Monitor  documentation</title>
+    <title>Waterlevel Monitor &#8212; Waterlevel Monitor</title>
   
   
   
@@ -16,8 +17,8 @@
     document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
     document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
   </script>
-  <!-- 
-    this give us a css class that will be invisible only if js is disabled 
+  <!--
+    this give us a css class that will be invisible only if js is disabled
   -->
   <noscript>
     <style>
@@ -27,45 +28,55 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=26a4bc78f4c0ddb94549" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=26a4bc78f4c0ddb94549" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
 
-    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
-    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=a3416100" />
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/custom.css?v=64d943e2" />
   
   <!-- So that users can add custom icons -->
-  <script src="_static/scripts/fontawesome.js?digest=26a4bc78f4c0ddb94549"></script>
+  <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=26a4bc78f4c0ddb94549" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=26a4bc78f4c0ddb94549" />
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
-    <script src="_static/doctools.js?v=9bcbadda"></script>
-    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
-    <script src="_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script src="_static/documentation_options.js?v=4e48d009"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=1e81d76a"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="icon" href="_static/flownexus_favicon.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Waterlevel Monitoring" href="documentation.html" />
+    <link rel="next" title="Device" href="device.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="" />
+  <meta name="docsearch:version" content="unknown" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
   </head>
-  
-  
-  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
-
+  <body data-default-mode="">
   
   
   <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
   
   <div id="pst-scroll-pixel-helper"></div>
   
   <button type="button" class="btn rounded-pill" id="pst-back-to-top">
     <i class="fa-solid fa-arrow-up"></i>Back to top</button>
-
+  
+  
+  
   
   <dialog id="pst-search-dialog">
     
@@ -91,7 +102,7 @@
 </div>
 
   
-    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
     </header>
   
 
@@ -132,8 +143,8 @@
       
     
     
-    <img src="_static/flownexus_logo_dark.svg" class="logo__image only-light" alt="Waterlevel Monitor  documentation - Home"/>
-    <img src="_static/flownexus_logo_light.svg" class="logo__image only-dark pst-js-only" alt="Waterlevel Monitor  documentation - Home"/>
+    <img src="_static/flownexus_logo_dark.svg" class="logo__image only-light" alt="Waterlevel Monitor - Home"/>
+    <img src="_static/flownexus_logo_light.svg" class="logo__image only-dark pst-js-only" alt="Waterlevel Monitor - Home"/>
   
   
 </a></div>
@@ -146,11 +157,11 @@
 </button></div>
         <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
     <div class="bd-toc-item navbar-nav active">
-        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents</span></p>
 <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="documentation.html">Waterlevel Monitoring</a></li>
-
-
+<li class="toctree-l1"><a class="reference internal" href="device.html">Device</a></li>
+<li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a></li>
 </ul>
 
     </div>
@@ -159,9 +170,14 @@
   
   
   <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
   </div>
-  
-  <div id="rtd-footer-container"></div>
 
 
       </div>
@@ -205,7 +221,7 @@
       
       
       
-      <li><a href="https://github.com/jonas-rem/waterlevel_monitor" target="_blank"
+      <li><a href="https://github.com/flownexus-lwm2m/waterlevel_monitor" target="_blank"
    class="btn btn-sm btn-source-repository-button dropdown-item"
    title="Source repository"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -222,7 +238,7 @@
       
       
       
-      <li><a href="https://github.com/jonas-rem/waterlevel_monitor/edit/main/doc/source/index.rst" target="_blank"
+      <li><a href="https://github.com/flownexus-lwm2m/waterlevel_monitor/edit/main/doc/source/index.rst" target="_blank"
    class="btn btn-sm btn-source-edit-button dropdown-item"
    title="Suggest edit"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -239,7 +255,7 @@
       
       
       
-      <li><a href="https://github.com/jonas-rem/waterlevel_monitor/issues/new?title=Issue%20on%20page%20%2Findex.html&body=Your%20issue%20content%20here." target="_blank"
+      <li><a href="https://github.com/flownexus-lwm2m/waterlevel_monitor/issues/new?title=Issue%20on%20page%20%2Findex.html&body=Your%20issue%20content%20here." target="_blank"
    class="btn btn-sm btn-source-issues-button dropdown-item"
    title="Open an issue"
    data-bs-placement="left" data-bs-toggle="tooltip"
@@ -260,7 +276,7 @@
 
 
 <button onclick="toggleFullScreen()"
-  class="btn btn-sm btn-fullscreen-button"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
   title="Fullscreen mode"
   data-bs-placement="bottom" data-bs-toggle="tooltip"
 >
@@ -274,17 +290,26 @@
 
 
 
-<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
-  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
-  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
-  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
-</button>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
 
 
 <button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
     <i class="fa-solid fa-magnifying-glass fa-lg"></i>
 </button>
-
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
 </div></div>
       
     </div>
@@ -295,11 +320,19 @@
               
 
 <div id="jb-print-docs-body" class="onlyprint">
-    <h1>Waterlevel Monitor Documentation</h1>
+    <h1>Waterlevel Monitor</h1>
     <!-- Table of contents -->
     <div id="print-main-content">
         <div id="jb-print-toc">
             
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#architecture">Architecture</a></li>
+</ul>
+            </nav>
         </div>
     </div>
 </div>
@@ -309,21 +342,73 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="waterlevel-monitor-documentation">
-<h1>Waterlevel Monitor Documentation<a class="headerlink" href="#waterlevel-monitor-documentation" title="Link to this heading">#</a></h1>
-<p>This project serves as an example application that uses Flownexus. The hardware
-consists of a Nordic Thingy:91 with a connected pressure sensor. The pressure
-sensor measures the height of a water column in a water tank.</p>
-<p>As firmware the Zephyr OS is used. It provides a LwM2M client, security and the
-possibility of installing OTA Updates in a reliable way using two partitions.</p>
+  <section id="waterlevel-monitor">
+<h1>Waterlevel Monitor<a class="headerlink" href="#waterlevel-monitor" title="Link to this heading">#</a></h1>
+<p>Waterlevel Monitor is an example customer app for <a class="reference external" href="https://docs.flownexus.org/">flownexus</a>. It calculates
+the water level of a tank from the hydrostatic pressure at the tank bottom and
+the ambient air pressure, and shows it in the flownexus web interface at
+<code class="docutils literal notranslate"><span class="pre">/apps/waterlevel/</span></code>.</p>
+<p>The repository contains these parts:</p>
+<ul class="simple">
+<li><p><strong>Firmware (``firmware/``):</strong> Zephyr Lightweight M2M (LwM2M) client for
+<code class="docutils literal notranslate"><span class="pre">native_sim</span></code>. Two emulated ST LPS28DFW sensors supply the water and air
+pressure.</p></li>
+<li><p><strong>Object model (``lwm2m-models/``):</strong> OMA XML file of the custom sampler
+configuration object 42769.</p></li>
+<li><p><strong>Server app (``waterlevel_monitor/``):</strong> Django app that flownexus loads
+through the <code class="docutils literal notranslate"><span class="pre">flownexus.apps</span></code> entry point.</p></li>
+</ul>
+<section id="architecture">
+<h2>Architecture<a class="headerlink" href="#architecture" title="Link to this heading">#</a></h2>
+<p>Data flows from the device to the app as follows:</p>
+<ol class="arabic simple">
+<li><p>The device sends <code class="docutils literal notranslate"><span class="pre">3323/0/5700</span></code> (water pressure), <code class="docutils literal notranslate"><span class="pre">3323/1/5700</span></code> (air
+pressure), <code class="docutils literal notranslate"><span class="pre">3303/0/5700</span></code> (water temperature) and <code class="docutils literal notranslate"><span class="pre">3/0/9</span></code> (battery
+level) with the LwM2M Send operation in SenML CBOR at each report interval.</p></li>
+<li><p>Leshan receives the Send and forwards the values to the Django ingest API.</p></li>
+<li><p>Django stores the values as flownexus resources. It stores only resources
+with a known object model, so Leshan and Django both load
+<code class="docutils literal notranslate"><span class="pre">lwm2m-models/42769-1_0.xml</span></code>.</p></li>
+<li><p>The app reads the latest and historical values from the flownexus models
+and calculates depth, fill level, volume and status at request time.</p></li>
+</ol>
+<p>Writes from the tank page to the device go through the flownexus operation
+queue and Leshan to object 42769.</p>
+<p>The app does not change flownexus. It uses only the customer app contract:
+entry point, <code class="docutils literal notranslate"><span class="pre">CustomerAppConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">ui/base.html</span></code>, the flownexus services
+for access control and queued writes, and live updates. See <a class="reference external" href="https://docs.flownexus.org/developer/customer_apps.html">Customer Apps</a> in the flownexus
+documentation.</p>
 <div class="toctree-wrapper compound">
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="documentation.html">Waterlevel Monitoring</a></li>
-<li class="toctree-l1"><a class="reference internal" href="documentation.html#firmware">Firmware</a></li>
-<li class="toctree-l1"><a class="reference internal" href="documentation.html#hardware">Hardware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device.html">Device</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="device.html#lwm2m-objects">LwM2M Objects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device.html#kconfig-options">Kconfig Options</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device.html#shell-commands">Shell Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device.html#emulator">Emulator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device.html#build-run-and-test">Build, Run and Test</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="server_app.html#level-calculation">Level Calculation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="server_app.html#tanks-and-devices">Tanks and Devices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="server_app.html#pages">Pages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="server_app.html#permissions">Permissions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="server_app.html#live-updates">Live Updates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="server_app.html#fleet-metric">Fleet Metric</a></li>
+<li class="toctree-l2"><a class="reference internal" href="server_app.html#translations">Translations</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="deployment.html#local-stack">Local Stack</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deployment.html#tests">Tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deployment.html#production">Production</a></li>
+<li class="toctree-l2"><a class="reference internal" href="deployment.html#documentation">Documentation</a></li>
+</ul>
+</li>
 </ul>
 </div>
+</section>
 </section>
 
 
@@ -338,11 +423,11 @@ possibility of installing OTA Updates in a reliable way using two partitions.</p
                   
 <div class="prev-next-area">
     <a class="right-next"
-       href="documentation.html"
+       href="device.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Waterlevel Monitoring</p>
+        <p class="prev-next-title">Device</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -353,32 +438,28 @@ possibility of installing OTA Updates in a reliable way using two partitions.</p
             
             
               
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#architecture">Architecture</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
             
           </div>
           <footer class="bd-footer-content">
             
 <div class="bd-footer-content__inner container">
-  
-  <div class="footer-item">
-    
-<p class="component-author">
-By Jonas Remmert
-</p>
-
-  </div>
-  
-  <div class="footer-item">
-    
-
-  </div>
-  
-  <div class="footer-item">
-    
-  </div>
-  
-  <div class="footer-item">
-    
-  </div>
   
 </div>
           </footer>
@@ -389,8 +470,8 @@ By Jonas Remmert
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=26a4bc78f4c0ddb94549"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=26a4bc78f4c0ddb94549"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
 
   <footer class="bd-footer">
   </footer>

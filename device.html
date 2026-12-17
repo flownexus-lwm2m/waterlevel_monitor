@@ -1,0 +1,712 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="Zephyr LwM2M client of the Waterlevel Monitor: objects, Kconfig options, shell commands, build and test on native_sim." name="description" />
+
+    <title>Device &#8212; Waterlevel Monitor</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=64d943e2" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="_static/documentation_options.js?v=4e48d009"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=1e81d76a"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'device';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="icon" href="_static/flownexus_favicon.svg"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Server App" href="server_app.html" />
+    <link rel="prev" title="Waterlevel Monitor" href="index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="unknown" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/flownexus_logo_dark.svg" class="logo__image only-light" alt="Waterlevel Monitor - Home"/>
+    <img src="_static/flownexus_logo_light.svg" class="logo__image only-dark pst-js-only" alt="Waterlevel Monitor - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Device</a></li>
+<li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a></li>
+<li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/flownexus-lwm2m/waterlevel_monitor" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/flownexus-lwm2m/waterlevel_monitor/edit/main/doc/source/device.rst" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/flownexus-lwm2m/waterlevel_monitor/issues/new?title=Issue%20on%20page%20%2Fdevice.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Device</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lwm2m-objects">LwM2M Objects</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#object-42769-resources">Object 42769 Resources</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#object-id-42769">Object ID 42769</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kconfig-options">Kconfig Options</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shell-commands">Shell Commands</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#emulator">Emulator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-run-and-test">Build, Run and Test</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="device">
+<span id="id1"></span><h1>Device<a class="headerlink" href="#device" title="Link to this heading">#</a></h1>
+<p>The firmware in <code class="docutils literal notranslate"><span class="pre">firmware/</span></code> is a Zephyr Lightweight M2M (LwM2M) 1.1 client
+for <code class="docutils literal notranslate"><span class="pre">native_sim/native/64</span></code>. It reads two ST LPS28DFW pressure sensors on the
+I2C emulator bus and reports their values to flownexus.</p>
+<section id="lwm2m-objects">
+<h2>LwM2M Objects<a class="headerlink" href="#lwm2m-objects" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 82.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Path</p></th>
+<th class="head"><p>Content</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3/0</span></code></p></td>
+<td><p>Device object. Manufacturer <code class="docutils literal notranslate"><span class="pre">flownexus</span></code>, model
+<code class="docutils literal notranslate"><span class="pre">waterlevel-monitor</span></code>, firmware version from
+<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_FIRMWARE_VERSION</span></code>, internal battery as power
+source and battery level in percent (<code class="docutils literal notranslate"><span class="pre">3/0/9</span></code>). Reboot (<code class="docutils literal notranslate"><span class="pre">3/0/4</span></code>)
+and factory reset (<code class="docutils literal notranslate"><span class="pre">3/0/5</span></code>) only write a log message.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3323/0</span></code></p></td>
+<td><p>Water pressure at the tank bottom, kPa, application type <code class="docutils literal notranslate"><span class="pre">water</span></code>,
+range 26 to 406 kPa.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3323/1</span></code></p></td>
+<td><p>Ambient air pressure, kPa, application type <code class="docutils literal notranslate"><span class="pre">ambient</span></code>, range 26 to
+126 kPa.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3303/0</span></code></p></td>
+<td><p>Water temperature from the water sensor, Celsius, range −40 to 85 °C.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">42769/0</span></code></p></td>
+<td><p>Waterlevel Sampler Config (custom object, single instance).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The sensor ranges follow the LPS28DFW full-scale modes in
+<code class="docutils literal notranslate"><span class="pre">boards/native_sim_native_64.overlay</span></code>: 4060 hPa for the water sensor
+(<code class="docutils literal notranslate"><span class="pre">lps28dfw&#64;5c</span></code>) and 1260 hPa for the air sensor (<code class="docutils literal notranslate"><span class="pre">lps28dfw&#64;5d</span></code>).</p>
+<p>The device reads both sensors at each sampling interval and updates the three
+<code class="docutils literal notranslate"><span class="pre">5700</span></code> resources. At each report interval it sends these three resources
+and the battery level (<code class="docutils literal notranslate"><span class="pre">3/0/9</span></code>) with the LwM2M Send operation, but only
+while it is registered.</p>
+<section id="object-42769-resources">
+<h3>Object 42769 Resources<a class="headerlink" href="#object-42769-resources" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">lwm2m-models/42769-1_0.xml</span></code> defines the object. <code class="docutils literal notranslate"><span class="pre">src/sampler_cfg.c</span></code>
+implements it in the firmware.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 6.0%" />
+<col style="width: 20.0%" />
+<col style="width: 7.0%" />
+<col style="width: 14.0%" />
+<col style="width: 13.0%" />
+<col style="width: 40.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>ID</p></th>
+<th class="head"><p>Name</p></th>
+<th class="head"><p>Ops</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Range, unit</p></th>
+<th class="head"><p>Function</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>Sampling Interval</p></td>
+<td><p>RW</p></td>
+<td><p>Unsigned Integer</p></td>
+<td><p>1..86400 s</p></td>
+<td><p>Interval between two readings of both sensors. Default
+<code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_SAMPLING_INTERVAL</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p>Report Interval</p></td>
+<td><p>RW</p></td>
+<td><p>Unsigned Integer</p></td>
+<td><p>1..86400 s</p></td>
+<td><p>Interval between two Send operations. Default
+<code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_REPORT_INTERVAL</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>Pressure Zero Offset</p></td>
+<td><p>RW</p></td>
+<td><p>Float</p></td>
+<td><p>Pa</p></td>
+<td><p>Calibration offset that the device adds to the water pressure
+(<code class="docutils literal notranslate"><span class="pre">3323/0</span></code>) before it reports the value. Default 0.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The device rejects values outside 1..86400 s for resources 0 and 1. After a
+write to object 42769, the device restarts the sampling and report timers with
+the new values. It sends the three resources of object 42769 after each
+registration and after each write, so the server shows the values that the
+device uses. The values are not persistent, so a reboot sets them back to the
+Kconfig defaults.</p>
+</section>
+<section id="object-id-42769">
+<span id="object-id-note"></span><h3>Object ID 42769<a class="headerlink" href="#object-id-42769" title="Link to this heading">#</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>42769 is in the OMA test range 42769 to 42800. IDs in this range MUST NOT
+be used in production. This repository uses 42769 only because it is a
+public demo. A commercial product must register its own object ID with the
+OMA Naming Authority (OMNA): an object ID in 10241 to 32768, or a private
+block in 32769 to 42768.</p>
+</div>
+<p>For the flownexus side of custom objects, see <a class="reference external" href="https://docs.flownexus.org/developer/custom_lwm2m_objects.html">Custom LwM2M Objects</a>.</p>
+</section>
+</section>
+<section id="kconfig-options">
+<h2>Kconfig Options<a class="headerlink" href="#kconfig-options" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 24.0%" />
+<col style="width: 36.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Function</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_ID</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">waterlevel-monitor</span></code></p></td>
+<td><p>Endpoint name for autostart and <code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">start</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_SERVER</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">coap://127.0.0.1:5683</span></code></p></td>
+<td><p>Server URI in <code class="docutils literal notranslate"><span class="pre">0/0/0</span></code>. The security mode is NoSec.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_AUTOSTART</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code></p></td>
+<td><p>Start the registration at boot.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_FIRMWARE_VERSION</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">v1.0.0</span></code></p></td>
+<td><p>Value of <code class="docutils literal notranslate"><span class="pre">3/0/3</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_SAMPLING_INTERVAL</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">10</span></code></p></td>
+<td><p>Default of <code class="docutils literal notranslate"><span class="pre">42769/0/0</span></code> in seconds, range 1 to 86400.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_REPORT_INTERVAL</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">30</span></code></p></td>
+<td><p>Default of <code class="docutils literal notranslate"><span class="pre">42769/0/1</span></code> in seconds, range 1 to 86400.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_SIM_TICK_MS</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1000</span></code></p></td>
+<td><p>Update period of the automatic simulation profile in milliseconds.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">boards/native_sim_native_64.conf</span></code> enables the native simulator offloaded
+sockets (NSOS), so the client uses host sockets and needs no TAP interface or
+root privileges.</p>
+</section>
+<section id="shell-commands">
+<h2>Shell Commands<a class="headerlink" href="#shell-commands" title="Link to this heading">#</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">waterlevel</span></code> command controls the app. The Zephyr <code class="docutils literal notranslate"><span class="pre">lwm2m</span></code> shell is
+also enabled.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Function</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">start</span> <span class="pre">[endpoint</span> <span class="pre">[server-uri]]</span></code></p></td>
+<td><p>Start the registration. Without arguments, the client uses
+<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_ID</span></code> and the current <code class="docutils literal notranslate"><span class="pre">0/0/0</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">auto</span> <span class="pre">&lt;on|off&gt;</span></code></p></td>
+<td><p>Start or stop the automatic simulation profile.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">set-pressure</span> <span class="pre">&lt;0|1&gt;</span> <span class="pre">&lt;kPa&gt;</span></code></p></td>
+<td><p>Set the water (0) or air (1) pressure, 26 to 406 kPa. A change of the
+air pressure keeps the water column. Sets auto mode to off.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">set-depth</span> <span class="pre">&lt;m&gt;</span></code></p></td>
+<td><p>Set the water pressure from a depth of 0 to 30 m and the current air
+pressure. Sets auto mode to off.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">set-battery</span> <span class="pre">&lt;percent&gt;</span></code></p></td>
+<td><p>Set the battery level (<code class="docutils literal notranslate"><span class="pre">3/0/9</span></code>), 0 to 100 %. Sets auto mode to off.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">status</span></code></p></td>
+<td><p>Show the simulation values, the last sample and the values of object
+42769.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">send</span></code></p></td>
+<td><p>Send the three sensor values and the battery level now. Fails if the
+client is not registered.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Example: set a fixed depth and a sampling interval of 2 s.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">uart:~$ </span>waterlevel<span class="w"> </span>set-depth<span class="w"> </span><span class="m">2</span>.5
+<span class="gp">uart:~$ </span>lwm2m<span class="w"> </span>write<span class="w"> </span>/42769/0/0<span class="w"> </span>-u32<span class="w"> </span><span class="m">2</span>
+<span class="gp">uart:~$ </span>waterlevel<span class="w"> </span>status
+</pre></div>
+</div>
+</section>
+<section id="emulator">
+<h2>Emulator<a class="headerlink" href="#emulator" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">drivers/lps28dfw_emul</span></code> is a Zephyr module, added with
+<code class="docutils literal notranslate"><span class="pre">ZEPHYR_EXTRA_MODULES</span></code>, that emulates the LPS28DFW register map on the I2C
+emulator bus. The upstream <code class="docutils literal notranslate"><span class="pre">lps2xdf</span></code> driver runs on it without changes.
+<code class="docutils literal notranslate"><span class="pre">lps28dfw_emul_set()</span></code> and <code class="docutils literal notranslate"><span class="pre">lps28dfw_emul_get()</span></code> set and get pressure and
+temperature. The emulator converts the values with the full-scale mode that
+<code class="docutils literal notranslate"><span class="pre">CTRL_REG2</span></code> selects.</p>
+<p><code class="docutils literal notranslate"><span class="pre">src/sim.c</span></code> drives both emulators. In auto mode, which is active at boot, it
+uses these sine profiles:</p>
+<ul class="simple">
+<li><p><strong>Water depth:</strong> 1.0 ± 0.7 m, period 600 s.</p></li>
+<li><p><strong>Air pressure:</strong> 101.3 ± 0.05 kPa, period 3600 s.</p></li>
+<li><p><strong>Water temperature:</strong> 12.0 ± 0.2 °C, period 1800 s.</p></li>
+<li><p><strong>Air temperature:</strong> 15.0 °C, constant.</p></li>
+<li><p><strong>Battery level:</strong> decreases by 1 % every 360 s from 100 to 5 %, then
+starts again at 100 %.</p></li>
+</ul>
+<p>The simulated water pressure is the air pressure plus the depth times
+9.80665 kPa/m (density 1000 kg/m³).</p>
+</section>
+<section id="build-run-and-test">
+<h2>Build, Run and Test<a class="headerlink" href="#build-run-and-test" title="Link to this heading">#</a></h2>
+<p>The repository is a west manifest repository. It imports Zephyr <code class="docutils literal notranslate"><span class="pre">main</span></code> and
+only the modules that the firmware needs. Set up a workspace:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~$ </span>mkdir<span class="w"> </span>workspace<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>workspace
+<span class="gp">host:~/workspace$ </span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/flownexus-lwm2m/waterlevel_monitor
+<span class="gp">host:~/workspace$ </span>west<span class="w"> </span>init<span class="w"> </span>-l<span class="w"> </span>waterlevel_monitor
+<span class="gp">host:~/workspace$ </span>west<span class="w"> </span>update
+</pre></div>
+</div>
+<p>Build and start the client:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>make<span class="w"> </span>firmware
+<span class="gp">host:~/workspace/waterlevel_monitor$ </span>build/zephyr/zephyr.exe
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">firmware</span></code> runs <code class="docutils literal notranslate"><span class="pre">west</span> <span class="pre">build</span> <span class="pre">-p</span> <span class="pre">-b</span> <span class="pre">native_sim/native/64</span>
+<span class="pre">waterlevel_monitor/firmware</span></code> in the workspace directory, with the build
+directory <code class="docutils literal notranslate"><span class="pre">waterlevel_monitor/build</span></code>. With autostart, the client registers
+at <code class="docutils literal notranslate"><span class="pre">coap://127.0.0.1:5683</span></code> as <code class="docutils literal notranslate"><span class="pre">waterlevel-monitor</span></code>. The shell UART uses a
+pseudoterminal, and the boot log shows its path.</p>
+<p>Run all Twister tests:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>make<span class="w"> </span>twister
+</pre></div>
+</div>
+<p>The Twister tests are:</p>
+<ul class="simple">
+<li><p><strong>waterlevel.client.build:</strong> Builds the client only.</p></li>
+<li><p><strong>waterlevel.client.boot:</strong> Checks that both sensors are ready and that the
+first sample has plausible values.</p></li>
+<li><p><strong>waterlevel.client.shell:</strong> Runs <code class="docutils literal notranslate"><span class="pre">test_shell.yml</span></code> without autostart, with
+the shell on stdin and stdout.</p></li>
+<li><p><strong>waterlevel.drivers.lps28dfw_emul:</strong> Reads values back through the sensor
+API after it sets them in the emulator.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="index.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Waterlevel Monitor</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="server_app.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Server App</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lwm2m-objects">LwM2M Objects</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#object-42769-resources">Object 42769 Resources</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#object-id-42769">Object ID 42769</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kconfig-options">Kconfig Options</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shell-commands">Shell Commands</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#emulator">Emulator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-run-and-test">Build, Run and Test</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

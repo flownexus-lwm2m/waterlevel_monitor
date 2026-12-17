@@ -1,0 +1,189 @@
+.. SPDX-License-Identifier: Apache-2.0
+   Copyright (c) 2026 Jonas Remmert
+
+.. _server-app:
+
+Server App
+==========
+
+.. meta::
+   :description: Django customer app of the Waterlevel Monitor: level
+      calculation, tank configuration, pages, permissions and fleet metric.
+
+The Django app ``waterlevel_monitor`` registers as a flownexus customer app
+with the slug ``waterlevel``, so its pages are at ``/apps/waterlevel/``. The
+``flownexus.apps`` entry point in ``pyproject.toml`` adds it to
+``INSTALLED_APPS``.
+
+Level Calculation
+-----------------
+
+``calculations.py`` calculates the level from the water pressure
+(``3323/0/5700``) and the air pressure (``3323/1/5700``), both in kPa:
+
+.. code-block:: text
+
+   depth = min(max(0, (p_water - p_air) × 1000 / (ρ × g)) + sensor_offset, height)
+
+- **ρ:** ``density_kg_m3`` of the tank configuration.
+- **g:** 9.80665 m/s².
+- **sensor_offset:** ``sensor_offset_m``, the sensor height above the tank
+  bottom.
+- **height:** ``height_m``, the depth at which the tank is full.
+
+From the depth, the app calculates:
+
+- **Fill level:** 100 × depth / height, in percent.
+- **Volume:** capacity × fill level / 100. The app assumes vertical walls.
+- **Status:** ``LOW`` if the fill level is less than the low threshold,
+  ``FULL`` if it is 95 % or more, else ``OK``.
+
+If a device does not report ``3323/1``, the app uses 101.325 kPa and marks the
+air pressure as estimated. The history chart uses, for each water sample, the
+last air sample at or before it. Before the first air sample, it uses the
+first air sample of the period.
+
+The app calculates all values at request time and stores no level. A change
+of the tank configuration thus applies to all stored values, also in the
+history.
+
+Tanks and Devices
+-----------------
+
+The ``Tank`` model stores one row per tank. A tank belongs to one site and
+has an optional endpoint, the device that measures it:
+
+- **Assignment:** An endpoint belongs to at most one tank. Assigning it to
+  another tank removes it from the first tank, so a hardware swap keeps the
+  tank and its settings. The history chart shows the values of the endpoint
+  that is assigned now.
+- **No device:** A tank without an endpoint shows no values. Operators can
+  create a tank before its device connects.
+- **Site change:** A tank shows the values of its endpoint only while the
+  endpoint is in the site of the tank. If flownexus moves the endpoint to
+  another site, the tank shows no device. Deleting the endpoint removes the
+  assignment.
+- **Deletion:** Deleting a tank keeps the stored values of its endpoint.
+
+Migration ``0002_tank`` replaces the earlier ``TankConfig`` model: each row
+becomes a tank in the site of its endpoint, with the endpoint name as default
+name. Rows of endpoints without a site are dropped.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 22 38
+
+   * - Field
+     - Default
+     - Limits
+     - Function
+   * - ``site``
+     - selected site
+     - required
+     - Site of the tank. Only members of the site see the tank.
+   * - ``endpoint``
+     - empty
+     - endpoint of the site
+     - Device that measures the tank.
+   * - ``name``
+     - endpoint name for an added device
+     - 1 to 100 characters
+     - Display name.
+   * - ``height_m``
+     - 2.0
+     - 0.1 to 100 m
+     - Water depth at which the tank is full.
+   * - ``capacity_l``
+     - 5000
+     - 1 l or more
+     - Volume of the full tank.
+   * - ``density_kg_m3``
+     - 1000
+     - 500 to 2000 kg/m³
+     - Liquid density.
+   * - ``sensor_offset_m``
+     - 0.0
+     - 0 to 10 m
+     - Height of the submerged sensor above the tank bottom.
+   * - ``low_threshold_percent``
+     - 20
+     - 0 to 100 %
+     - Fill level below which the status is ``LOW``.
+
+Pages
+-----
+
+- **Tanks (``/apps/waterlevel/``):** One card per tank with a gauge, fill
+  level, battery level (``3/0/9``), status and reachability, and the number
+  of tanks per status. A battery level of 20 % or less shows as low. For
+  Operators, the callout **Unassigned pressure devices** above the cards lists
+  the endpoints of the site that report ``3323/0/5700`` and have no tank.
+  **Add as tank** creates a tank for one of them.
+- **Manage tanks (``/apps/waterlevel/tanks/``):** Add a tank, assign or
+  remove its device, and delete it. The device list shows the endpoints of
+  the selected site, the ones that report ``3323/0/5700`` first.
+- **Tank detail (``/apps/waterlevel/tanks/<pk>/``):** Current level, fill
+  level history, tank settings form, and device configuration
+  (``42769/0``).
+
+The history covers 6 hours, 24 hours (default), 7 days, 30 days, 1 year, or
+a custom range of whole days in the time zone of the user profile. The chart
+shows at most 200 points: for more values, the database calculates the mean
+pressure of equal time buckets (TimescaleDB ``time_bucket``), and the app
+calculates the fill level from these means. **Latest** is the newest value in
+the range.
+
+The device configuration form shows each writable resource of object 42769
+with its last reported value. A write goes to the flownexus operation queue,
+and the device gets it when it is online. If flownexus does not know object
+42769, the form shows a hint to mount ``lwm2m-models/`` and set
+``FLOWNEXUS_LWM2M_MODELS_DIR``.
+
+Permissions
+-----------
+
+The app uses the flownexus site roles (see `Access Control
+<https://docs.flownexus.org/devices/access_control.html>`_):
+
+- **Viewer:** Reads the tank list and the tank detail.
+- **Operator:** Also adds, assigns and deletes tanks, saves tank settings
+  and writes to object 42769.
+- **All sites:** All pages are read-only, also for an Operator. Each tank card
+  shows the site name.
+
+All views require site membership. Members with the access **Apps only** see
+only the customer apps of their site.
+
+Live Updates
+------------
+
+The tank list and the tank detail subscribe to the flownexus ``/events/``
+stream for the ``data`` and ``endpoints`` topics of the selected site, or of
+all available sites (up to 64 topics). On an event, htmx loads the page again
+and replaces only the live part. The forms do not reload. See `Live Updates
+<https://docs.flownexus.org/developer/architecture.html#dev-live-updates>`_.
+
+Fleet Metric
+------------
+
+``WaterlevelMonitorConfig.fleet_metrics`` adds the distribution metric
+``waterlevel_fill`` (**Tank fill level**) to the flownexus Overview widget
+**Fleet metrics**. It shows the fill levels of all tanks with an assigned endpoint in buckets of 20,
+40, 60, 80 and 100 %.
+
+The app also sets ``theme_css`` (accent color) and ``logo``.
+
+Translations
+------------
+
+The app has a German translation in
+``waterlevel_monitor/locale/de/LC_MESSAGES/django.po``. Update and compile it,
+then check that no string is untranslated or fuzzy:
+
+.. code-block:: console
+
+   host:~/workspace/waterlevel_monitor$ make translations
+   host:~/workspace/waterlevel_monitor$ make check-translations
+
+``make translations`` needs a flownexus checkout in ``FLOWNEXUS_DIR`` and the
+GNU gettext tools.

@@ -1,15 +1,58 @@
-Waterlevel Monitor Documentation
-================================
+.. SPDX-License-Identifier: Apache-2.0
+   Copyright (c) 2026 Jonas Remmert
 
-This project serves as an example application that uses Flownexus. The hardware
-consists of a Nordic Thingy:91 with a connected pressure sensor. The pressure
-sensor measures the height of a water column in a water tank.
+Waterlevel Monitor
+==================
 
-As firmware the Zephyr OS is used. It provides a LwM2M client, security and the
-possibility of installing OTA Updates in a reliable way using two partitions.
+.. meta::
+   :description: flownexus customer app example that shows the water level of
+      tanks from two LPS28DFW pressure sensors per device.
+
+Waterlevel Monitor is an example customer app for `flownexus`_. It calculates
+the water level of a tank from the hydrostatic pressure at the tank bottom and
+the ambient air pressure, and shows it in the flownexus web interface at
+``/apps/waterlevel/``.
+
+The repository contains these parts:
+
+- **Firmware (``firmware/``):** Zephyr Lightweight M2M (LwM2M) client for
+  ``native_sim``. Two emulated ST LPS28DFW sensors supply the water and air
+  pressure.
+- **Object model (``lwm2m-models/``):** OMA XML file of the custom sampler
+  configuration object 42769.
+- **Server app (``waterlevel_monitor/``):** Django app that flownexus loads
+  through the ``flownexus.apps`` entry point.
+
+Architecture
+------------
+
+Data flows from the device to the app as follows:
+
+#. The device sends ``3323/0/5700`` (water pressure), ``3323/1/5700`` (air
+   pressure), ``3303/0/5700`` (water temperature) and ``3/0/9`` (battery
+   level) with the LwM2M Send operation in SenML CBOR at each report interval.
+#. Leshan receives the Send and forwards the values to the Django ingest API.
+#. Django stores the values as flownexus resources. It stores only resources
+   with a known object model, so Leshan and Django both load
+   ``lwm2m-models/42769-1_0.xml``.
+#. The app reads the latest and historical values from the flownexus models
+   and calculates depth, fill level, volume and status at request time.
+
+Writes from the tank page to the device go through the flownexus operation
+queue and Leshan to object 42769.
+
+The app does not change flownexus. It uses only the customer app contract:
+entry point, ``CustomerAppConfig``, ``ui/base.html``, the flownexus services
+for access control and queued writes, and live updates. See `Customer Apps
+<https://docs.flownexus.org/developer/customer_apps.html>`_ in the flownexus
+documentation.
 
 .. toctree::
-   :maxdepth: 1
-   :caption: Documentation
+   :maxdepth: 2
+   :caption: Contents
 
-   documentation.rst
+   device
+   server_app
+   deployment
+
+.. _flownexus: https://docs.flownexus.org/
