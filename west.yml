@@ -1,18 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+
 manifest:
   self:
     path: waterlevel_monitor
 
   remotes:
-    - name: nrfconnect
-      url-base: https://github.com/nrfconnect
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
 
   projects:
-    - name: sdk-nrf
-      path: nrf
-      remote: nrfconnect
+    - name: zephyr
+      remote: zephyrproject-rtos
+      repo-path: zephyr
       revision: main
       import:
-        # Do not clone particular large packages that are not required.
-        name-blocklist:
-          - openthread
-          - matter
+        name-allowlist:
+          - cmsis_6
+          - hal_st
+          - hal_stm32
+          - mbedtls
+          - mcuboot
+          - tf-psa-crypto
+          - zcbor
