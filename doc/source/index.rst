@@ -16,8 +16,10 @@ the ambient air pressure, and shows it in the flownexus web interface at
 The repository contains these parts:
 
 - **Firmware (``firmware/``):** Zephyr Lightweight M2M (LwM2M) client for
-  ``native_sim``. Two emulated ST LPS28DFW sensors supply the water and air
-  pressure.
+  ``native_sim`` and the Nordic Thingy:91. On ``native_sim``, two emulated
+  ST LPS28DFW sensors supply the water and air pressure. On the Thingy:91, an
+  external LPS28DFW supplies the water pressure and the on-board BME680 the
+  air pressure.
 - **Object model (``lwm2m-models/``):** OMA XML file of the custom sampler
   configuration object 42769.
 - **Server app (``waterlevel_monitor/``):** Django app that flownexus loads
@@ -35,8 +37,9 @@ Architecture
 Data flows from the device to the app as follows:
 
 #. The device sends ``3323/0/5700`` (water pressure), ``3323/1/5700`` (air
-   pressure), ``3303/0/5700`` (water temperature) and ``3/0/9`` (battery
-   level) with the LwM2M Send operation in SenML CBOR at each report interval.
+   pressure), ``3303/0/5700`` (water temperature), ``3303/1/5700`` (air
+   temperature) and ``3/0/9`` (battery level) with the LwM2M Send operation
+   in SenML CBOR at each report interval.
 #. Leshan receives the Send and forwards the values to the Django ingest API.
 #. Django stores the values as flownexus resources. It stores only resources
    with a known object model, so Leshan and Django both load
@@ -57,6 +60,7 @@ documentation.
    :hidden:
 
    firmware
+   testing
    hardware
    server_app
    deployment

@@ -108,26 +108,31 @@ Pages
 -----
 
 - **Tanks (``/apps/waterlevel/``):** One card per tank with a gauge, fill
-  level, volume, water temperature, battery level (``3/0/9``), reachability
-  and the fill level of the last 24 hours on a 0–100 % scale. The cards fill
-  the page width, because a site has few tanks. A battery level of 20 % or
-  less shows as low. For
-  Operators, the callout **Unassigned pressure devices** above the cards lists
-  the endpoints of the site that report ``3323/0/5700`` and have no tank.
-  **Add as tank** creates a tank for one of them.
+  level, volume, water and air temperature, battery level (``3/0/9``),
+  reachability and the fill level of the last 24 hours on a 0–100 % scale.
+  The cards fill the page width, because a site has few tanks. A battery
+  level of 20 % or less shows as low.
 - **Manage tanks (``/apps/waterlevel/tanks/``):** Add a tank, assign or
   remove its device, and delete it. The device list shows the endpoints of
-  the selected site, the ones that report ``3323/0/5700`` first.
+  the selected site, the ones that report ``3323/0/5700`` first. For
+  Operators, the callout **Unassigned pressure devices** lists the endpoints
+  of the site that report ``3323/0/5700`` and have no tank; **Add as tank**
+  creates a tank for one of them.
 - **Tank detail (``/apps/waterlevel/tanks/<pk>/``):** Tiles with the current
   values, history, tank settings form, and device configuration
-  (``42769/0``). A tile selects the value that the history shows.
+  (``42769/0``). A tile selects the value that the history shows. The battery
+  tile also shows the battery voltage (``3/0/7/0``) when the device reports it.
+  If the water pressure is below the air pressure, a warning callout above the
+  tiles explains that the depth is clamped to 0 m above the sensor.
 
 The history shows one value at a time: fill level (default), water
-temperature, water pressure, air pressure or battery level. It covers 6
-hours, 24 hours (default), 7 days, 30 days, 1 year, or a custom range of
-date and time in the time zone of the user profile. A link with dates only
-selects whole days. The period links, the custom range form and the tiles
-replace the tank section with htmx, so the page does not reload.
+temperature, air temperature, water pressure, air pressure or battery level,
+plus air humidity (``3304/0/5700``) and signal strength (``4/0/2``) when the
+device reports them. It covers 6 hours, 24 hours (default), 7 days, 30 days,
+1 year, or a custom range of date and time in the time zone of the user
+profile. A link with dates only selects whole days. The period links, the
+custom range form and the tiles replace the tank section with htmx, so the
+page does not reload.
 
 The chart uses the flownexus chart layer (``ui.charts``, ``{% chart %}``,
 uPlot). It shows at most 800 points: for more values, the database
@@ -135,17 +140,23 @@ calculates the mean, minimum and maximum of equal time buckets (TimescaleDB
 ``time_bucket``), and the chart draws the minimum to maximum as a band. For
 the fill level, the app calculates the level from the mean, minimum and
 maximum water pressure. A gap of more than three times the usual interval
-breaks the line. Fill level and battery level use a fixed scale from 0 to
-100 %. Drag across the chart to select a custom range; **Zoom out** shows a
-custom range three times as wide. **Latest** is the newest value in the
-range. The tank cards show the fill level of the last 24 hours as a small
+breaks the line. Fill level, air humidity and battery level use a fixed scale
+from 0 to 100 %. Drag across the chart to select a custom range; **Zoom out**
+shows a custom range three times as wide. **Latest** is the newest value in
+the range. The tank cards show the fill level of the last 24 hours as a small
 chart of the same type.
 
 The device configuration form shows each writable resource of object 42769
 with its last reported value. A write goes to the flownexus operation queue,
-and the device gets it when it is online. If flownexus does not know object
-42769, the form shows a hint to mount ``lwm2m-models/`` and set
-``FLOWNEXUS_LWM2M_MODELS_DIR``.
+and the device gets it when it is online. When both water and air pressure are
+reported, **Zero offset** calculates the pressure offset
+(``current_offset + (p_air − p_water) × 1000`` Pa) and, after confirmation,
+queues a write to ``42769/0/2``. This compensates the static tolerance between
+the two pressure sensors; altitude and weather changes cancel out automatically
+through the air pressure sensor. Zero the offset only while the water sensor is
+out of the water (in air), otherwise the current water depth is zeroed as 0 m.
+If flownexus does not know object 42769, the form shows a hint to mount
+``lwm2m-models/`` and set ``FLOWNEXUS_LWM2M_MODELS_DIR``.
 
 Permissions
 -----------

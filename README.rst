@@ -10,7 +10,8 @@ calculates depth, fill level and volume, and shows them at
    :alt: Waterlevel Monitor tank overview showing fill gauges, 24-hour trend charts, and low-level and battery indicators
 
 - ``firmware/``: Zephyr LwM2M client for ``native_sim/native/64`` with an
-  LPS28DFW emulator.
+  LPS28DFW emulator, and for the Nordic Thingy:91 (``thingy91/nrf9160/ns``)
+  over LTE-M.
 - ``lwm2m-models/``: object 42769 (Waterlevel Sampler Config). The ID is in
   the OMA test range and is not for production.
 - ``waterlevel_monitor/``: flownexus customer app (Django).
@@ -30,9 +31,9 @@ the app, then build and start the client in a second terminal:
    $ make -C flownexus server-run CUSTOMER_APPS=../waterlevel_monitor
 
    $ west build -p -b native_sim/native/64 waterlevel_monitor/firmware
-   $ build/zephyr/zephyr.exe
+   $ build/firmware/zephyr/zephyr.exe
 
-Open http://127.0.0.1:8000/apps/waterlevel/. After the first report, the
+Open http://127.0.0.1:8000/apps/waterlevel/tanks/. After the first report, the
 device is listed under **Unassigned pressure devices**: select **Add as tank**.
 
 Documentation
