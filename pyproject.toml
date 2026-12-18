@@ -1,0 +1,42 @@
+#
+# Copyright (c) 2026 Jonas Remmert
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+[project]
+name = "waterlevel-monitor"
+version = "0.1.0"
+description = "flownexus reference customer app: water tank levels from LPS28DFW pressure sensors"
+readme = "README.rst"
+requires-python = ">=3.14"
+license = {text = "Apache-2.0"}
+authors = [{name = "Jonas Remmert"}]
+# Runs inside the flownexus Django image; do not pin what flownexus already pins.
+dependencies = []
+
+[project.entry-points."flownexus.apps"]
+waterlevel_monitor = "waterlevel_monitor"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["waterlevel_monitor"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = ["**/migrations/*", "doc"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["waterlevel_monitor"]
+known-third-party = ["core", "sensordata", "fleet", "ui"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings_test"
+python_files = ["test_*.py"]

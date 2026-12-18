@@ -1,0 +1,5 @@
+{% load i18n %}<svg class="wl-gauge" viewBox="0 0 100 140" role="img" aria-label="{% if tank.level %}{% blocktranslate with fill=tank.level.fill_percent|floatformat:0 %}Fill level {{ fill }} %{% endblocktranslate %}{% else %}{% translate 'No fill level' %}{% endif %}">
+  <rect class="wl-gauge-frame" x="10" y="10" width="80" height="120" rx="8"></rect>
+  {% if tank.level %}<rect class="wl-gauge-water wl-tone-{{ tank.tone }}" x="12" y="{{ tank.gauge.y }}" width="76" height="{{ tank.gauge.height }}" rx="6"></rect>{% endif %}
+  <line class="wl-gauge-low" x1="6" x2="94" y1="{{ tank.gauge.low }}" y2="{{ tank.gauge.low }}"></line>
+</svg>

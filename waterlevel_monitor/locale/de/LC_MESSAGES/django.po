@@ -1,0 +1,480 @@
+# German translation of the Waterlevel Monitor app.
+# SPDX-License-Identifier: Apache-2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: waterlevel-monitor\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-17 16:04+0000\n"
+"PO-Revision-Date: 2026-12-17 00:00+0000\n"
+"Last-Translator: flownexus contributors\n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps.py:20
+msgid "Waterlevel Monitor"
+msgstr "Waterlevel Monitor"
+
+#: apps.py:29
+msgid "Tank fill level"
+msgstr "Tankfüllstand"
+
+#: forms.py:16
+#, python-format
+msgid "%(endpoint)s (reports water pressure)"
+msgstr "%(endpoint)s (meldet Wasserdruck)"
+
+#: forms.py:45 models.py:31 templates/waterlevel_monitor/manage.html:17
+msgid "Name"
+msgstr "Name"
+
+#: forms.py:47 forms.py:58 models.py:29
+#: templates/waterlevel_monitor/manage.html:17
+#: templates/waterlevel_monitor/manage.html:26
+#: templates/waterlevel_monitor/partials/tank_stats.html:8
+msgid "Device"
+msgstr "Gerät"
+
+#: forms.py:47
+msgid "No device yet"
+msgstr "Noch kein Gerät"
+
+#: forms.py:58
+msgid "No device"
+msgstr "Kein Gerät"
+
+#: models.py:33
+msgid "Height (m)"
+msgstr "Höhe (m)"
+
+#: models.py:36
+msgid "Water depth at which the tank is full."
+msgstr "Wassertiefe, bei der der Tank voll ist."
+
+#: models.py:39
+msgid "Capacity (l)"
+msgstr "Volumen (l)"
+
+#: models.py:42
+msgid "Volume of the full tank; the app assumes vertical walls."
+msgstr "Volumen des vollen Tanks; die App nimmt senkrechte Wände an."
+
+#: models.py:45
+msgid "Liquid density (kg/m³)"
+msgstr "Dichte der Flüssigkeit (kg/m³)"
+
+#: models.py:50
+msgid "Sensor height (m)"
+msgstr "Sensorhöhe (m)"
+
+#: models.py:53
+msgid "Height of the submerged sensor above the tank bottom."
+msgstr "Höhe des eingetauchten Sensors über dem Tankboden."
+
+#: models.py:56
+msgid "Low level (%)"
+msgstr "Niedriger Füllstand (%)"
+
+#: models.py:59
+msgid "Fill levels below this value show as low."
+msgstr "Füllstände unter diesem Wert gelten als niedrig."
+
+#: models.py:65
+msgid "tank"
+msgstr "Tank"
+
+#: models.py:79
+msgid "The sensor height must be below the tank height."
+msgstr "Die Sensorhöhe muss unter der Tankhöhe liegen."
+
+#: templates/waterlevel_monitor/base.html:10
+#: templates/waterlevel_monitor/detail.html:5
+#: templates/waterlevel_monitor/index.html:4
+#: templates/waterlevel_monitor/index.html:5
+msgid "Tanks"
+msgstr "Tanks"
+
+#: templates/waterlevel_monitor/base.html:16
+#: templates/waterlevel_monitor/detail.html:15
+#: templates/waterlevel_monitor/manage.html:4
+#: templates/waterlevel_monitor/manage.html:5
+msgid "Manage tanks"
+msgstr "Tanks verwalten"
+
+#: templates/waterlevel_monitor/base.html:22
+msgid "All sites (read-only)."
+msgstr "Alle Standorte (nur lesen)."
+
+#: templates/waterlevel_monitor/base.html:22
+msgid "Select a site to make changes."
+msgstr "Wähle einen Standort, um etwas zu ändern."
+
+#: templates/waterlevel_monitor/detail.html:5
+msgid "Breadcrumbs"
+msgstr "Brotkrumen"
+
+#: templates/waterlevel_monitor/detail.html:14
+#: templates/waterlevel_monitor/detail.html:87
+#: templates/waterlevel_monitor/manage.html:30
+#: templates/waterlevel_monitor/partials/tank_stats.html:8
+msgid "No device assigned"
+msgstr "Kein Gerät zugewiesen"
+
+#: templates/waterlevel_monitor/detail.html:14
+msgid "Assign the device that measures this tank in Manage tanks."
+msgstr "Weise das Gerät, das diesen Tank misst, unter Tanks verwalten zu."
+
+#: templates/waterlevel_monitor/detail.html:21
+msgctxt "period start"
+msgid "From"
+msgstr "Von"
+
+#: templates/waterlevel_monitor/detail.html:23
+msgctxt "period end"
+msgid "To"
+msgstr "Bis"
+
+#: templates/waterlevel_monitor/detail.html:25
+msgid "Show"
+msgstr "Anzeigen"
+
+#: templates/waterlevel_monitor/detail.html:33
+msgid "Current level"
+msgstr "Aktueller Füllstand"
+
+#: templates/waterlevel_monitor/detail.html:43
+msgid "Fill level history"
+msgstr "Verlauf des Füllstands"
+
+#: templates/waterlevel_monitor/detail.html:45
+msgid "Period"
+msgstr "Zeitraum"
+
+#: templates/waterlevel_monitor/detail.html:47
+msgid "Custom"
+msgstr "Eigener Zeitraum"
+
+#: templates/waterlevel_monitor/detail.html:52
+msgid "No water pressure values in this period"
+msgstr "Keine Wasserdruckwerte in diesem Zeitraum"
+
+#: templates/waterlevel_monitor/detail.html:64
+msgid "Tank settings"
+msgstr "Tankeinstellungen"
+
+#: templates/waterlevel_monitor/detail.html:66
+msgid ""
+"The server calculates the level from the two pressures with these values. "
+"Changes apply to all stored values."
+msgstr ""
+"Der Server berechnet den Füllstand aus den beiden Drücken mit diesen Werten."
+" Änderungen gelten auch für alle gespeicherten Werte."
+
+#: templates/waterlevel_monitor/detail.html:77
+msgid "You need the Operator role in this site."
+msgstr "Du brauchst die Rolle Operator an diesem Standort."
+
+#: templates/waterlevel_monitor/detail.html:77
+msgid "Save"
+msgstr "Speichern"
+
+#: templates/waterlevel_monitor/detail.html:83
+msgid "Device configuration"
+msgstr "Gerätekonfiguration"
+
+#: templates/waterlevel_monitor/detail.html:85
+msgid ""
+"Writes go to the device over LwM2M. A device that is offline gets them at "
+"its next registration."
+msgstr ""
+"Schreibvorgänge gehen über LwM2M an das Gerät. Ein Gerät, das offline ist, "
+"bekommt sie bei der nächsten Registrierung."
+
+#: templates/waterlevel_monitor/detail.html:89
+msgid ""
+"The server does not know object 42769. Mount lwm2m-models/ and set "
+"FLOWNEXUS_LWM2M_MODELS_DIR."
+msgstr ""
+"Der Server kennt Objekt 42769 nicht. Binde lwm2m-models/ ein und setze "
+"FLOWNEXUS_LWM2M_MODELS_DIR."
+
+#: templates/waterlevel_monitor/detail.html:98
+msgid "Write"
+msgstr "Schreiben"
+
+#: templates/waterlevel_monitor/detail.html:100
+msgid "Reported"
+msgstr "Gemeldet"
+
+#: templates/waterlevel_monitor/detail.html:100
+msgid "Not reported by the device"
+msgstr "Vom Gerät nicht gemeldet"
+
+#: templates/waterlevel_monitor/index.html:14
+msgid "Unassigned pressure devices"
+msgstr "Nicht zugewiesene Druckgeräte"
+
+#: templates/waterlevel_monitor/index.html:15
+msgid ""
+"These devices report the water pressure (3323/0/5700) but no tank uses them."
+msgstr ""
+"Diese Geräte melden den Wasserdruck (3323/0/5700), aber kein Tank nutzt sie."
+
+#: templates/waterlevel_monitor/index.html:20
+msgid "Add as tank"
+msgstr "Als Tank hinzufügen"
+
+#: templates/waterlevel_monitor/index.html:28
+#: templates/waterlevel_monitor/manage.html:13
+msgid "No tanks yet"
+msgstr "Noch keine Tanks"
+
+#: templates/waterlevel_monitor/index.html:29
+msgid ""
+"Add a tank in Manage tanks, or add an unassigned pressure device as a tank."
+msgstr ""
+"Füge unter Tanks verwalten einen Tank hinzu oder füge ein nicht zugewiesenes"
+" Druckgerät als Tank hinzu."
+
+#: templates/waterlevel_monitor/index.html:32
+msgid "Tank summary"
+msgstr "Tankübersicht"
+
+#: templates/waterlevel_monitor/index.html:33
+#, python-format
+msgid "%(n)s low"
+msgid_plural "%(n)s low"
+msgstr[0] "%(n)s niedrig"
+msgstr[1] "%(n)s niedrig"
+
+#: templates/waterlevel_monitor/index.html:34
+#, python-format
+msgid "%(n)s OK"
+msgid_plural "%(n)s OK"
+msgstr[0] "%(n)s OK"
+msgstr[1] "%(n)s OK"
+
+#: templates/waterlevel_monitor/index.html:35
+#, python-format
+msgid "%(n)s full"
+msgid_plural "%(n)s full"
+msgstr[0] "%(n)s voll"
+msgstr[1] "%(n)s voll"
+
+#: templates/waterlevel_monitor/manage.html:11
+msgid "Tanks and devices"
+msgstr "Tanks und Geräte"
+
+#: templates/waterlevel_monitor/manage.html:17
+msgid "Actions"
+msgstr "Aktionen"
+
+#: templates/waterlevel_monitor/manage.html:28
+msgid "Assign"
+msgstr "Zuweisen"
+
+#: templates/waterlevel_monitor/manage.html:36
+#, python-format
+msgid "Delete %(name)s"
+msgstr "%(name)s löschen"
+
+#: templates/waterlevel_monitor/manage.html:36
+msgid "Delete"
+msgstr "Löschen"
+
+#: templates/waterlevel_monitor/manage.html:46
+msgid ""
+"A device belongs to one tank. Assigning it to another tank removes it from "
+"the first one, for example after a hardware swap. Deleting a tank keeps the "
+"stored values of its device."
+msgstr ""
+"Ein Gerät gehört zu einem Tank. Weist du es einem anderen Tank zu, verliert "
+"der erste Tank es, zum Beispiel nach einem Hardwaretausch. Wenn du einen "
+"Tank löschst, bleiben die gespeicherten Werte seines Geräts erhalten."
+
+#: templates/waterlevel_monitor/manage.html:53
+#: templates/waterlevel_monitor/manage.html:64
+msgid "Add tank"
+msgstr "Tank hinzufügen"
+
+#: templates/waterlevel_monitor/manage.html:62
+msgid ""
+"Devices that report the water pressure are listed first. You can add a tank "
+"before its device connects."
+msgstr ""
+"Geräte, die den Wasserdruck melden, stehen oben. Du kannst einen Tank "
+"anlegen, bevor sein Gerät sich verbindet."
+
+#: templates/waterlevel_monitor/manage.html:69
+msgid ""
+"You need the Operator role in the selected site to add, assign or delete "
+"tanks."
+msgstr ""
+"Du brauchst die Rolle Bediener am ausgewählten Standort, um Tanks "
+"hinzuzufügen, zuzuweisen oder zu löschen."
+
+#: templates/waterlevel_monitor/partials/fill_chart.html:5
+msgid "Latest"
+msgstr "Aktuell"
+
+#: templates/waterlevel_monitor/partials/fill_chart.html:6
+msgid "Min"
+msgstr "Min"
+
+#: templates/waterlevel_monitor/partials/fill_chart.html:7
+msgid "Max"
+msgstr "Max"
+
+#: templates/waterlevel_monitor/partials/fill_chart.html:8
+msgid "Values"
+msgstr "Werte"
+
+#: templates/waterlevel_monitor/partials/fill_chart.html:8
+#, python-format
+msgid "(%(points)s point shown)"
+msgid_plural "(%(points)s points shown)"
+msgstr[0] "(%(points)s Punkt angezeigt)"
+msgstr[1] "(%(points)s Punkte angezeigt)"
+
+#: templates/waterlevel_monitor/partials/fill_chart.html:14
+#, python-format
+msgid "Fill level from %(low)s to %(high)s, latest %(latest)s"
+msgstr "Füllstand von %(low)s bis %(high)s, aktuell %(latest)s"
+
+#: templates/waterlevel_monitor/partials/level_badge.html:1
+msgid "No data"
+msgstr "Keine Daten"
+
+#: templates/waterlevel_monitor/partials/level_badge.html:1
+msgid "Low"
+msgstr "Niedrig"
+
+#: templates/waterlevel_monitor/partials/level_badge.html:1
+msgid "Full"
+msgstr "Voll"
+
+#: templates/waterlevel_monitor/partials/level_badge.html:1
+msgid "OK"
+msgstr "OK"
+
+#: templates/waterlevel_monitor/partials/tank_gauge.html:1
+#, python-format
+msgid "Fill level %(fill)s %%"
+msgstr "Füllstand %(fill)s %%"
+
+#: templates/waterlevel_monitor/partials/tank_gauge.html:1
+msgid "No fill level"
+msgstr "Kein Füllstand"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:2
+#: tests/test_views.py:421
+msgid "Fill level"
+msgstr "Füllstand"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:3
+msgid "Volume"
+msgstr "Volumen"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:4
+msgid "Water depth"
+msgstr "Wassertiefe"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:5
+msgid "Water temperature"
+msgstr "Wassertemperatur"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:6
+msgid "Battery"
+msgstr "Batterie"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:6
+msgctxt "battery"
+msgid "low"
+msgstr "niedrig"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:9
+msgid "Water pressure"
+msgstr "Wasserdruck"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:10
+msgid "Air pressure"
+msgstr "Luftdruck"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:10
+msgid "Not reported by the device; the app uses 101.325 kPa"
+msgstr "Vom Gerät nicht gemeldet; die App nutzt 101,325 kPa"
+
+#: templates/waterlevel_monitor/partials/tank_stats.html:12
+msgid "Updated"
+msgstr "Aktualisiert"
+
+#: views.py:45
+msgid "6 hours"
+msgstr "6 Stunden"
+
+#: views.py:46
+msgid "24 hours"
+msgstr "24 Stunden"
+
+#: views.py:47
+msgid "7 days"
+msgstr "7 Tage"
+
+#: views.py:48
+msgid "30 days"
+msgstr "30 Tage"
+
+#: views.py:49
+msgid "1 year"
+msgstr "1 Jahr"
+
+#: views.py:80
+msgid "The start must be before the end."
+msgstr "Der Anfang muss vor dem Ende liegen."
+
+#: views.py:166
+msgid "Tank settings saved."
+msgstr "Tankeinstellungen gespeichert."
+
+#: views.py:179
+msgid "Enter a value."
+msgstr "Gib einen Wert ein."
+
+#: views.py:192
+#, python-format
+msgid "Write to %(path)s queued. The device applies it when it is online."
+msgstr ""
+"Schreiben auf %(path)s eingereiht. Das Gerät übernimmt den Wert, sobald es "
+"online ist."
+
+#: views.py:239 views.py:287
+#, python-format
+msgid "Tank %(name)s added."
+msgstr "Tank %(name)s hinzugefügt."
+
+#: views.py:251
+msgid "Select a device of this site."
+msgstr "Wähle ein Gerät dieses Standorts."
+
+#: views.py:256
+#, python-format
+msgid "%(tank)s has no device now."
+msgstr "%(tank)s hat jetzt kein Gerät."
+
+#: views.py:260
+#, python-format
+msgid "%(tank)s uses %(endpoint)s now."
+msgstr "%(tank)s nutzt jetzt %(endpoint)s."
+
+#: views.py:272
+#, python-format
+msgid "Tank %(name)s deleted. The values of its device stay stored."
+msgstr "Tank %(name)s gelöscht. Die Werte seines Geräts bleiben gespeichert."
+
+#: views.py:285
+#| msgid "%(tank)s has no device now."
+msgid "Another tank uses this device now."
+msgstr "Ein anderer Tank nutzt dieses Gerät jetzt."

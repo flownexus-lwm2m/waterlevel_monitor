@@ -1,0 +1,67 @@
+{% extends "waterlevel_monitor/base.html" %}
+{% load i18n ui %}
+
+{% block title %}{% translate "Manage tanks" %}{% endblock %}
+{% block page_title %}{% translate "Manage tanks" %}{% endblock %}
+
+{% block content %}
+<div class="row row-cards">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">{% translate "Tanks and devices" %}</h2></div>
+      {% if not rows %}
+      <div class="card-body">{% translate "No tanks yet" as title %}{% empty_state "inbox" title size="widget" %}</div>
+      {% else %}
+      <ul class="list-group list-group-flush wl-manage">
+        {% for row in rows %}
+        <li class="list-group-item wl-manage-row">
+          <div class="wl-manage-name"><a href="{% url 'waterlevel:detail' row.tank.pk %}">{{ row.tank.name }}</a>{% if ui_all_sites %}<div class="fnx-muted">{{ row.tank.site.name }}</div>{% endif %}</div>
+          <div class="wl-manage-device">
+            {% if row.form %}
+            <form class="wl-assign" method="post" action="{% url 'waterlevel:assign' row.tank.pk %}">
+              {% csrf_token %}
+              <label class="visually-hidden" for="{{ row.form.endpoint.id_for_label }}">{% translate "Device" %}</label>
+              {{ row.form.endpoint }}
+              <button class="btn" type="submit">{% translate "Assign" %}</button>
+            </form>
+            {% elif row.tank.endpoint %}<span class="fnx-code">{{ row.tank.endpoint.endpoint }}</span>{% else %}{% translate "No device assigned" as reason %}{% missing reason %}{% endif %}
+          </div>
+          {% if can_manage %}
+          <form class="wl-manage-delete" method="post" action="{% url 'waterlevel:delete' row.tank.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost-danger" type="submit" aria-label="{% blocktranslate with name=row.tank.name %}Delete {{ name }}{% endblocktranslate %}">{% icon "trash" %}{% translate "Delete" %}</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <div class="card-footer fnx-muted">{% translate "A device belongs to one tank. Assigning it to another tank removes it from the first one, for example after a hardware swap. Deleting a tank keeps the stored values of its device." %}</div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    {% if create_form %}
+    <form class="card" method="post" action="{% url 'waterlevel:create_tank' %}">
+      {% csrf_token %}
+      <div class="card-header"><h2 class="card-title">{% translate "Add tank" %}</h2></div>
+      <div class="card-body">
+        {% for field in create_form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+        <div class="form-hint">{% translate "Devices that report the water pressure are listed first. You can add a tank before its device connects." %}</div>
+      </div>
+      <div class="card-footer text-end"><button class="btn btn-primary" type="submit">{% translate "Add tank" %}</button></div>
+    </form>
+    {% else %}
+    <div class="fnx-callout fnx-tone-unknown">
+      {% icon "lock" %}
+      <div class="fnx-callout-body">{% translate "You need the Operator role in the selected site to add, assign or delete tanks." %}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

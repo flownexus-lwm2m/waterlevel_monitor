@@ -1,0 +1,419 @@
+#
+# Copyright (c) 2026 Jonas Remmert
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+from datetime import timedelta
+
+import pytest
+from django.apps import apps
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext, override
+from fleet import metrics
+from sensordata.models import (
+    Endpoint,
+    EndpointOperation,
+    LatestResource,
+    Resource,
+    ResourceType,
+    Site,
+    SiteMembership,
+)
+from ui import customer_apps
+
+from waterlevel_monitor.calculations import GRAVITY
+from waterlevel_monitor.history import MAX_POINTS, history_chart
+from waterlevel_monitor.models import Tank
+
+pytestmark = pytest.mark.django_db
+
+AIR = 101.325
+
+
+def water_kpa(depth: float) -> float:
+    return AIR + 1000.0 * GRAVITY * depth / 1000.0
+
+
+@pytest.fixture
+def site():
+    return Site.objects.create(name="Plant")
+
+
+@pytest.fixture
+def resource_types():
+    def rt(object_id, resource_id, name, data_type="FLOAT", operations="R", units=""):
+        return ResourceType.objects.update_or_create(
+            object_id=object_id,
+            resource_id=resource_id,
+            defaults={
+                "name": name,
+                "data_type": data_type,
+                "operations": operations,
+                "units": units,
+            },
+        )[0]
+
+    return {
+        "pressure": rt(3323, 5700, "Sensor Value", units="kPa"),
+        "temperature": rt(3303, 5700, "Sensor Value", units="Cel"),
+        "sampling": rt(42769, 0, "Sampling Interval", "UNSIGNED_INTEGER", "RW", "s"),
+        "report": rt(42769, 1, "Report Interval", "UNSIGNED_INTEGER", "RW", "s"),
+        "offset": rt(42769, 2, "Pressure Zero Offset", "FLOAT", "RW", "Pa"),
+        "battery": rt(3, 9, "Battery Level", "INTEGER", "R", "%"),
+    }
+
+
+def make_device(site, resource_types, name="tank-1", depth=1.0):
+    """An endpoint with water depths 0.8, 0.9 and depth m, air pressure and temperature."""
+    endpoint = Endpoint.objects.create(endpoint=name, site=site, registered=True)
+    now = timezone.now()
+    pressure = resource_types["pressure"]
+    for minutes, value in ((30, 0.8), (20, 0.9), (10, depth)):
+        when = now - timedelta(minutes=minutes)
+        Resource.objects.create(
+            endpoint=endpoint,
+            resource_type=pressure,
+            instance_id=0,
+            float_value=water_kpa(value),
+            timestamp_created=when,
+        )
+        Resource.objects.create(
+            endpoint=endpoint,
+            resource_type=pressure,
+            instance_id=1,
+            float_value=AIR,
+            timestamp_created=when,
+        )
+    latest = now - timedelta(minutes=10)
+    for rt, instance, value in (
+        (pressure, 0, water_kpa(depth)),
+        (pressure, 1, AIR),
+        (resource_types["temperature"], 0, 12.5),
+    ):
+        LatestResource.objects.create(
+            endpoint=endpoint,
+            resource_type=rt,
+            instance_id=instance,
+            float_value=value,
+            timestamp_created=latest,
+        )
+    for rt, value in ((resource_types["sampling"], 10), (resource_types["battery"], 15)):
+        LatestResource.objects.create(
+            endpoint=endpoint,
+            resource_type=rt,
+            instance_id=0,
+            int_value=value,
+            timestamp_created=latest,
+        )
+    return endpoint
+
+
+@pytest.fixture
+def device(site, resource_types):
+    return make_device(site, resource_types)
+
+
+@pytest.fixture
+def tank(site, device):
+    return Tank.objects.create(site=site, endpoint=device, name="North tank")
+
+
+def member(site, role, username):
+    user = get_user_model().objects.create_user(username, password="pw")
+    SiteMembership.objects.create(user=user, site=site, role=role)
+    return user
+
+
+@pytest.fixture
+def operator(site):
+    return member(site, SiteMembership.Role.OPERATOR, "operator")
+
+
+@pytest.fixture
+def viewer(site):
+    return member(site, SiteMembership.Role.VIEWER, "viewer")
+
+
+def test_app_is_discovered_and_mounted():
+    config = apps.get_app_config("waterlevel_monitor")
+    assert config in customer_apps.installed()
+    assert reverse("waterlevel:index") == "/apps/waterlevel/"
+
+
+def test_index_shows_tank_level(client, viewer, tank):
+    client.force_login(viewer)
+    response = client.get(reverse("waterlevel:index"))
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "North tank" in content
+    assert "50.0 %" in content
+    assert '<span class="wl-battery-low">15 % (low)</span>' in content
+    assert "Unassigned pressure devices" not in content
+    assert "waterlevel_monitor/theme.css" in content
+    assert f"site.{tank.site_id}.data" in content
+
+
+def test_index_hides_tanks_of_other_sites(client, viewer, tank):
+    other = Site.objects.create(name="Other")
+    tank.site = other
+    tank.save()
+    client.force_login(viewer)
+    content = client.get(reverse("waterlevel:index")).content.decode()
+    assert "North tank" not in content
+
+
+def test_index_lists_unassigned_pressure_devices_apart(client, operator, device):
+    client.force_login(operator)
+    content = client.get(reverse("waterlevel:index")).content.decode()
+    assert "Unassigned pressure devices" in content
+    assert "tank-1" in content
+    assert "50.0 %" not in content
+    assert reverse("waterlevel:adopt", args=[device.pk]) in content
+
+
+def test_viewer_does_not_see_unassigned_devices(client, viewer, device):
+    client.force_login(viewer)
+    content = client.get(reverse("waterlevel:index")).content.decode()
+    assert "Unassigned pressure devices" not in content
+
+
+def test_adopting_a_device_of_a_moved_tank_creates_one_tank(client, operator, site, device):
+    old = Tank.objects.create(site=Site.objects.create(name="Old"), endpoint=device, name="Old")
+    client.force_login(operator)
+    client.post(reverse("waterlevel:adopt", args=[device.pk]))
+    old.refresh_from_db()
+    assert old.endpoint is None
+    assert Tank.objects.get(site=site).endpoint == device
+
+
+def test_operator_adopts_unassigned_device(client, operator, device):
+    client.force_login(operator)
+    response = client.post(reverse("waterlevel:adopt", args=[device.pk]))
+    tank = Tank.objects.get()
+    assert response.status_code == 302
+    assert response.url == reverse("waterlevel:detail", args=[tank.pk])
+    assert (tank.name, tank.endpoint, tank.site) == ("tank-1", device, device.site)
+    assert client.post(reverse("waterlevel:adopt", args=[device.pk])).status_code == 404
+
+
+def test_operator_creates_tank_before_device_connects(client, operator, site):
+    client.force_login(operator)
+    response = client.post(reverse("waterlevel:create_tank"), {"name": "Cistern"})
+    assert response.status_code == 302
+    tank = Tank.objects.get()
+    assert (tank.name, tank.site, tank.endpoint) == ("Cistern", site, None)
+    assert "Cistern" in client.get(reverse("waterlevel:index")).content.decode()
+    content = client.get(reverse("waterlevel:detail", args=[tank.pk])).content.decode()
+    assert "No device assigned" in content
+    assert "data-ui-chart" not in content
+
+
+def test_reassigning_a_device_keeps_the_tank_settings(client, operator, site, resource_types, tank):
+    tank.height_m = 4.0
+    tank.save()
+    spare = make_device(site, resource_types, name="tank-2", depth=0.5)
+    client.force_login(operator)
+    url = reverse("waterlevel:assign", args=[tank.pk])
+    assert client.post(url, {f"tank-{tank.pk}-endpoint": spare.pk}).status_code == 302
+    tank.refresh_from_db()
+    assert (tank.endpoint, tank.height_m) == (spare, 4.0)
+    content = client.get(reverse("waterlevel:index")).content.decode()
+    assert "12.5 %" in content
+    assert "Unassigned pressure devices" in content
+
+
+def test_assigning_a_device_removes_it_from_its_old_tank(client, operator, site, tank, device):
+    other = Tank.objects.create(site=site, name="South tank")
+    client.force_login(operator)
+    client.post(
+        reverse("waterlevel:assign", args=[other.pk]), {f"tank-{other.pk}-endpoint": device.pk}
+    )
+    tank.refresh_from_db()
+    other.refresh_from_db()
+    assert (tank.endpoint, other.endpoint) == (None, device)
+
+
+def test_operator_unassigns_and_deletes_tank(client, operator, tank, device):
+    client.force_login(operator)
+    client.post(reverse("waterlevel:assign", args=[tank.pk]), {f"tank-{tank.pk}-endpoint": ""})
+    tank.refresh_from_db()
+    assert tank.endpoint is None
+    assert client.post(reverse("waterlevel:delete", args=[tank.pk])).status_code == 302
+    assert not Tank.objects.exists()
+    assert Endpoint.objects.filter(pk=device.pk).exists()
+
+
+def test_devices_of_other_sites_cannot_be_assigned(client, operator, resource_types, tank, device):
+    foreign = make_device(Site.objects.create(name="Other"), resource_types, name="foreign")
+    client.force_login(operator)
+    client.post(
+        reverse("waterlevel:assign", args=[tank.pk]), {f"tank-{tank.pk}-endpoint": foreign.pk}
+    )
+    tank.refresh_from_db()
+    assert tank.endpoint == device
+    assert client.post(reverse("waterlevel:adopt", args=[foreign.pk])).status_code == 404
+
+
+def test_tank_hides_a_device_that_moved_to_another_site(client, viewer, tank, device):
+    device.site = Site.objects.create(name="Other")
+    device.save()
+    client.force_login(viewer)
+    content = client.get(reverse("waterlevel:index")).content.decode()
+    assert "North tank" in content
+    assert "50.0 %" not in content
+    content = client.get(reverse("waterlevel:detail", args=[tank.pk])).content.decode()
+    assert "No device assigned" in content
+
+
+def test_detail_shows_chart_and_device_config(client, viewer, tank):
+    client.force_login(viewer)
+    response = client.get(reverse("waterlevel:detail", args=[tank.pk]))
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "data-ui-chart" in content
+    assert "Sampling Interval" in content
+    assert "tank-1" in content
+    assert "disabled" in content
+
+
+@pytest.mark.parametrize("key", ["6h", "24h", "7d", "30d", "1y"])
+def test_detail_shows_history_of_each_preset(client, viewer, tank, key):
+    client.force_login(viewer)
+    content = client.get(reverse("waterlevel:detail", args=[tank.pk]), {"range": key}).content
+    assert b"data-ui-chart" in content
+    assert f'href="?range={key}" aria-current="true"'.encode() in content
+
+
+def test_custom_range_selects_whole_days(client, viewer, tank):
+    client.force_login(viewer)
+    url = reverse("waterlevel:detail", args=[tank.pk])
+    today = timezone.localdate().isoformat()
+    content = client.get(url, {"range": "custom", "from": today, "to": today}).content
+    assert b"data-ui-chart" in content
+    assert f'value="{today}"'.encode() in content
+    past = client.get(url, {"range": "custom", "from": "2020-01-01", "to": "2020-01-31"}).content
+    assert b"data-ui-chart" not in past
+    assert b"No values in this period" in past
+
+
+def test_custom_range_rejects_end_before_start(client, viewer, tank):
+    client.force_login(viewer)
+    url = reverse("waterlevel:detail", args=[tank.pk])
+    content = client.get(url, {"range": "custom", "from": "2026-02-01", "to": "2026-01-01"}).content
+    assert b"The start must be before the end." in content
+    assert b"data-ui-chart" not in content
+
+
+def test_long_history_is_bucketed_in_the_database(tank, device, resource_types):
+    now = timezone.now()
+    Resource.objects.bulk_create(
+        Resource(
+            endpoint=device,
+            resource_type=resource_types["pressure"],
+            instance_id=0,
+            float_value=water_kpa(1.0),
+            timestamp_created=now - timedelta(days=300, minutes=i),
+        )
+        for i in range(MAX_POINTS * 2)
+    )
+    chart = history_chart(device, tank, now - timedelta(days=365), now)
+    assert chart.count == MAX_POINTS * 2 + 3
+    assert chart.shown <= MAX_POINTS + 1
+    assert chart.downsampled
+    assert chart.latest == "50.0 %"
+
+
+def test_operator_saves_tank_settings(client, operator, tank):
+    client.force_login(operator)
+    url = reverse("waterlevel:update_config", args=[tank.pk])
+    data = {
+        "name": "Big tank",
+        "height_m": "4",
+        "capacity_l": "8000",
+        "sensor_offset_m": "0",
+        "low_threshold_percent": "30",
+    }
+    assert client.post(url, data).status_code == 302
+    tank.refresh_from_db()
+    assert tank.height_m == 4.0
+    content = client.get(reverse("waterlevel:index")).content.decode()
+    assert "Big tank" in content
+    assert "25.0 %" in content
+
+
+def test_invalid_tank_settings_return_errors(client, operator, tank):
+    client.force_login(operator)
+    url = reverse("waterlevel:update_config", args=[tank.pk])
+    response = client.post(url, {"height_m": "0"})
+    assert response.status_code == 400
+    tank.refresh_from_db()
+    assert tank.height_m == 2.0
+
+
+def test_sensor_height_must_be_below_tank_height(client, operator, tank):
+    client.force_login(operator)
+    url = reverse("waterlevel:update_config", args=[tank.pk])
+    data = {
+        "name": "North tank",
+        "height_m": "1",
+        "capacity_l": "1000",
+        "sensor_offset_m": "1",
+        "low_threshold_percent": "20",
+    }
+    response = client.post(url, data)
+    assert response.status_code == 400
+    assert "The sensor height must be below the tank height." in response.content.decode()
+    tank.refresh_from_db()
+    assert tank.height_m == 2.0
+
+
+def test_viewer_cannot_change_tanks(client, viewer, tank, device):
+    client.force_login(viewer)
+    posts = [
+        (reverse("waterlevel:update_config", args=[tank.pk]), {}),
+        (reverse("waterlevel:write_device", args=[tank.pk]), {"resource": "0", "value": "5"}),
+        (reverse("waterlevel:create_tank"), {"name": "x"}),
+        (reverse("waterlevel:assign", args=[tank.pk]), {}),
+        (reverse("waterlevel:delete", args=[tank.pk]), {}),
+        (reverse("waterlevel:adopt", args=[device.pk]), {}),
+    ]
+    for url, data in posts:
+        assert client.post(url, data).status_code == 403, url
+    assert Tank.objects.get().endpoint == device
+    assert not EndpointOperation.objects.exists()
+    content = client.get(reverse("waterlevel:manage")).content.decode()
+    assert "North tank" in content
+    assert "You need the Operator role" in content
+
+
+def test_operator_queues_device_write(client, operator, tank, django_capture_on_commit_callbacks):
+    client.force_login(operator)
+    url = reverse("waterlevel:write_device", args=[tank.pk])
+    with django_capture_on_commit_callbacks():
+        response = client.post(url, {"resource": "0", "value": "5"})
+    assert response.status_code == 302
+    operation = EndpointOperation.objects.get()
+    assert operation.resource_type.object_id == 42769
+    assert operation.int_value == 5
+
+
+def test_invalid_device_write_is_rejected(client, operator, tank):
+    client.force_login(operator)
+    url = reverse("waterlevel:write_device", args=[tank.pk])
+    client.post(url, {"resource": "0", "value": "-1"})
+    assert not EndpointOperation.objects.exists()
+
+
+def test_fleet_metric_reports_fill_levels_of_tanks(site, resource_types, tank):
+    make_device(site, resource_types, name="unassigned")
+    metric = next(m for m in metrics.registered() if m.key == "waterlevel_fill")
+    values = metric.source(Endpoint.objects.all())
+    assert values == [pytest.approx(50.0)]
+
+
+def test_german_catalog_is_loaded():
+    with override("de"):
+        assert gettext("Fill level") == "Füllstand"

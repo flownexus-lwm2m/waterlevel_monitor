@@ -1,0 +1,6 @@
+/* Water-blue accent over the flownexus tokens (see flownexus ui/COLOR-GUIDE.md). */
+:root {
+  --fnx-accent: #0284c7;
+  --fnx-accent-rgb: 2, 132, 199;
+  --fnx-accent-fg: #ffffff;
+}
