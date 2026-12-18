@@ -1,0 +1,48 @@
+# Copyright (c) 2023 Nordic Semiconductor ASA
+# Copyright (c) 2026 Jonas Remmert
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Waterlevel Monitor LwM2M Client"
+
+config LWM2M_APP_ID
+	string "LwM2M endpoint name"
+	default "waterlevel-monitor"
+	help
+	  Endpoint name used by autostart and "waterlevel start".
+
+config LWM2M_APP_SERVER
+	string "LwM2M server URI"
+	default "coap://127.0.0.1:5683"
+	help
+	  Initial Security object server URI (0/0/0). "waterlevel start"
+	  can override it at runtime.
+
+config LWM2M_APP_AUTOSTART
+	bool "Start the RD client at boot"
+	default y
+	help
+	  Register with CONFIG_LWM2M_APP_ID at boot. When disabled, start the
+	  client with "waterlevel start [endpoint [server-uri]]".
+
+config LWM2M_APP_FIRMWARE_VERSION
+	string "Reported LwM2M Firmware Version (3/0/3)"
+	default "v1.0.0"
+
+config WATERLEVEL_SAMPLING_INTERVAL
+	int "Default sampling interval in seconds (42769/0/0)"
+	default 10
+	range 1 86400
+
+config WATERLEVEL_REPORT_INTERVAL
+	int "Default report interval in seconds (42769/0/1)"
+	default 30
+	range 1 86400
+
+config WATERLEVEL_SIM_TICK_MS
+	int "Simulation update period in milliseconds"
+	default 1000
+	help
+	  Period at which the automatic profile updates the LPS28DFW
+	  emulators.
+
+source "Kconfig.zephyr"

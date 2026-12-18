@@ -1,0 +1,4 @@
+name: lps28dfw_emul
+build:
+  cmake: .
+  kconfig: Kconfig

@@ -1,0 +1,12 @@
+# Copyright (c) 2026 Jonas Remmert
+# SPDX-License-Identifier: Apache-2.0
+
+config LPS28DFW_EMUL
+	bool "ST LPS28DFW I2C register emulator"
+	default y
+	depends on EMUL
+	depends on I2C_EMUL
+	depends on DT_HAS_ST_LPS28DFW_ENABLED
+	help
+	  Emulate the LPS28DFW register map on the I2C emulator bus so the
+	  upstream lps2xdf driver runs unmodified, e.g. on native_sim.

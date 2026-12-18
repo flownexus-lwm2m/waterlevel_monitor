@@ -1,0 +1,28 @@
+/*
+ * Copyright (c) 2026 Jonas Remmert
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Two LPS28DFW sensors on the native_sim I2C emulator bus. The water sensor
+ * uses the 4060 hPa range (up to ~30 m water column), the air sensor 1260 hPa.
+ */
+
+#include <zephyr/dt-bindings/sensor/lps2xdf.h>
+
+&i2c0 {
+	water_sensor: lps28dfw@5c {
+		compatible = "st,lps28dfw";
+		reg = <0x5c>;
+		odr = <LPS2xDF_DT_ODR_1HZ>;
+		avg = <LPS2xDF_DT_AVG_16_SAMPLES>;
+		fs = <LPS28DFW_DT_FS_MODE_2_4060>;
+	};
+
+	air_sensor: lps28dfw@5d {
+		compatible = "st,lps28dfw";
+		reg = <0x5d>;
+		odr = <LPS2xDF_DT_ODR_1HZ>;
+		avg = <LPS2xDF_DT_AVG_16_SAMPLES>;
+		fs = <LPS28DFW_DT_FS_MODE_1_1260>;
+	};
+};
