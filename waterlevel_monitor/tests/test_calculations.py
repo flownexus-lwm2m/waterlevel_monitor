@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from waterlevel_monitor.calculations import GRAVITY, depth_m, level
+from waterlevel_monitor.calculations import GRAVITY, depth_m, level, zero_offset_pa
 from waterlevel_monitor.history import MAX_POINTS, bucket_width, fill_series
 from waterlevel_monitor.models import Tank
 
@@ -50,3 +50,8 @@ def test_bucket_width_keeps_at_most_max_points():
     assert bucket_width(start, end, MAX_POINTS) is None
     width = bucket_width(start, end, MAX_POINTS + 1)
     assert (end - start) / width <= MAX_POINTS
+
+
+def test_zero_offset_pa_aligns_water_with_air_and_keeps_existing_offset():
+    assert zero_offset_pa(98.40, 98.93) == pytest.approx(530.0)
+    assert zero_offset_pa(98.95, 98.93, current_offset_pa=530.0) == pytest.approx(510.0)

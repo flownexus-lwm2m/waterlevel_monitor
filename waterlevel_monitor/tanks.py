@@ -21,6 +21,7 @@ from django.db.models import (
     Max,
     Min,
     OuterRef,
+    Q,
     QuerySet,
     Value,
 )
@@ -37,12 +38,17 @@ from .models import Tank
 
 PRESSURE_OBJECT = 3323
 TEMPERATURE_OBJECT = 3303
+HUMIDITY_OBJECT = 3304
 SENSOR_VALUE = 5700
 WATER_INSTANCE = 0
 AIR_INSTANCE = 1
 CONFIG_OBJECT = 42769
+PRESSURE_OFFSET_RESOURCE = 2
 DEVICE_OBJECT = 3
+POWER_SOURCE_VOLTAGE = 7
 BATTERY_LEVEL = 9
+CONN_MON_OBJECT = 4
+RADIO_SIGNAL_STRENGTH = 2
 LOW_BATTERY_PERCENT = 20
 # Used until the device reports the air pressure (3323/1).
 STANDARD_AIR_KPA = 101.325
@@ -58,7 +64,11 @@ class TankState:
     water_kpa: float | None = None
     air_kpa: float | None = None
     temperature_c: float | None = None
+    air_temperature_c: float | None = None
+    humidity_rh: float | None = None
     battery_percent: int | None = None
+    battery_mv: int | None = None
+    signal_dbm: int | None = None
     updated_at: datetime | None = None
     level: Level | None = None
     level_at: datetime | None = None
@@ -74,6 +84,20 @@ class TankState:
     @property
     def air_estimated(self) -> bool:
         return self.air_kpa is None
+
+    @property
+    def pressure_diff_pa(self) -> float | None:
+        if self.water_kpa is None or self.air_kpa is None:
+            return None
+        return (self.water_kpa - self.air_kpa) * 1000.0
+
+    @property
+    def water_below_air(self) -> bool:
+        return self.pressure_diff_pa is not None and self.pressure_diff_pa < 0.0
+
+    @property
+    def battery_v(self) -> float | None:
+        return None if self.battery_mv is None else self.battery_mv / 1000.0
 
     @property
     def battery_low(self) -> bool:
@@ -164,7 +188,7 @@ def assign(tank: Tank, endpoint: Endpoint | None) -> None:
 def _latest(endpoints) -> dict[int, dict[tuple[int, int], tuple[float, datetime]]]:
     rows = LatestResource.objects.filter(
         endpoint__in=endpoints,
-        resource_type__object_id__in=(PRESSURE_OBJECT, TEMPERATURE_OBJECT),
+        resource_type__object_id__in=(PRESSURE_OBJECT, TEMPERATURE_OBJECT, HUMIDITY_OBJECT),
         resource_type__resource_id=SENSOR_VALUE,
         resource_instance_id=-1,
     ).values_list(
@@ -177,15 +201,37 @@ def _latest(endpoints) -> dict[int, dict[tuple[int, int], tuple[float, datetime]
     return found
 
 
-def _battery(endpoints) -> dict[int, int]:
-    rows = LatestResource.objects.filter(
-        endpoint__in=endpoints,
-        resource_type__object_id=DEVICE_OBJECT,
-        resource_type__resource_id=BATTERY_LEVEL,
-        instance_id=0,
-        int_value__isnull=False,
-    ).values_list("endpoint_id", "int_value")
-    return dict(rows)
+def _device_values(endpoints) -> dict[int, dict[tuple[int, int], int]]:
+    spec = (
+        Q(
+            resource_type__object_id=DEVICE_OBJECT,
+            resource_type__resource_id=BATTERY_LEVEL,
+            resource_instance_id=-1,
+        )
+        | Q(
+            resource_type__object_id=DEVICE_OBJECT,
+            resource_type__resource_id=POWER_SOURCE_VOLTAGE,
+            resource_instance_id=0,
+        )
+        | Q(
+            resource_type__object_id=CONN_MON_OBJECT,
+            resource_type__resource_id=RADIO_SIGNAL_STRENGTH,
+            resource_instance_id=-1,
+        )
+    )
+    rows = (
+        LatestResource.objects.filter(
+            endpoint__in=endpoints, instance_id=0, int_value__isnull=False
+        )
+        .filter(spec)
+        .values_list(
+            "endpoint_id", "resource_type__object_id", "resource_type__resource_id", "int_value"
+        )
+    )
+    found: dict[int, dict[tuple[int, int], int]] = {}
+    for endpoint_id, object_id, resource_id, value in rows:
+        found.setdefault(endpoint_id, {})[(object_id, resource_id)] = value
+    return found
 
 
 def load_tanks(tanks, endpoints: QuerySet[Endpoint]) -> list[TankState]:
@@ -203,7 +249,7 @@ def load_tanks(tanks, endpoints: QuerySet[Endpoint]) -> list[TankState]:
     }
     endpoint_ids = [e.pk for e in assigned.values()]
     latest = _latest(endpoint_ids)
-    battery = _battery(endpoint_ids)
+    device_vals = _device_values(endpoint_ids)
     states = []
     for tank in tanks:
         endpoint = assigned.get(tank.pk)
@@ -211,9 +257,12 @@ def load_tanks(tanks, endpoints: QuerySet[Endpoint]) -> list[TankState]:
             states.append(TankState(config=tank, endpoint=None, reachability=None))
             continue
         values = latest.get(endpoint.pk, {})
+        dev = device_vals.get(endpoint.pk, {})
         water = values.get((PRESSURE_OBJECT, WATER_INSTANCE))
         air = values.get((PRESSURE_OBJECT, AIR_INSTANCE))
-        temperature = values.get((TEMPERATURE_OBJECT, 0))
+        temperature = values.get((TEMPERATURE_OBJECT, WATER_INSTANCE))
+        air_temperature = values.get((TEMPERATURE_OBJECT, AIR_INSTANCE))
+        humidity = values.get((HUMIDITY_OBJECT, 0))
         state = TankState(
             config=tank,
             endpoint=endpoint,
@@ -221,7 +270,11 @@ def load_tanks(tanks, endpoints: QuerySet[Endpoint]) -> list[TankState]:
             water_kpa=water[0] if water else None,
             air_kpa=air[0] if air else None,
             temperature_c=temperature[0] if temperature else None,
-            battery_percent=battery.get(endpoint.pk),
+            air_temperature_c=air_temperature[0] if air_temperature else None,
+            humidity_rh=humidity[0] if humidity else None,
+            battery_percent=dev.get((DEVICE_OBJECT, BATTERY_LEVEL)),
+            battery_mv=dev.get((DEVICE_OBJECT, POWER_SOURCE_VOLTAGE)),
+            signal_dbm=dev.get((CONN_MON_OBJECT, RADIO_SIGNAL_STRENGTH)),
             updated_at=max((v[1] for v in values.values()), default=None),
         )
         if water:
@@ -267,8 +320,11 @@ class Source:
 
 WATER_PRESSURE = Source(PRESSURE_OBJECT, WATER_INSTANCE, SENSOR_VALUE)
 AIR_PRESSURE = Source(PRESSURE_OBJECT, AIR_INSTANCE, SENSOR_VALUE)
-WATER_TEMPERATURE = Source(TEMPERATURE_OBJECT, 0, SENSOR_VALUE)
+WATER_TEMPERATURE = Source(TEMPERATURE_OBJECT, WATER_INSTANCE, SENSOR_VALUE)
+AIR_TEMPERATURE = Source(TEMPERATURE_OBJECT, AIR_INSTANCE, SENSOR_VALUE)
+HUMIDITY = Source(HUMIDITY_OBJECT, 0, SENSOR_VALUE)
 BATTERY = Source(DEVICE_OBJECT, 0, BATTERY_LEVEL, "int_value")
+SIGNAL_STRENGTH = Source(CONN_MON_OBJECT, 0, RADIO_SIGNAL_STRENGTH, "int_value")
 
 
 def _rows(endpoint: Endpoint, source: Source, start: datetime, end: datetime):

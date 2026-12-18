@@ -3,6 +3,7 @@
   <div><dt>{% translate "Volume" %}</dt><dd>{% if tank.level %}{{ tank.level.volume_l|floatformat:0 }} l <span class="fnx-muted">/ {{ tank.config.capacity_l|floatformat:0 }} l</span>{% else %}{% missing %}{% endif %}</dd></div>
   <div><dt>{% translate "Water depth" %}</dt><dd>{% if tank.level %}{{ tank.level.depth_m|floatformat:2 }} m{% else %}{% missing %}{% endif %}</dd></div>
   <div><dt>{% translate "Water temperature" %}</dt><dd>{% if tank.temperature_c is not None %}{{ tank.temperature_c|floatformat:1 }} °C{% else %}{% missing %}{% endif %}</dd></div>
+  <div><dt>{% translate "Air temperature" %}</dt><dd>{% if tank.air_temperature_c is not None %}{{ tank.air_temperature_c|floatformat:1 }} °C{% else %}{% missing %}{% endif %}</dd></div>
   <div><dt>{% translate "Battery" %}</dt><dd>{% if tank.battery_percent is not None %}<span{% if tank.battery_low %} class="wl-battery-low"{% endif %}>{{ tank.battery_percent }} %{% if tank.battery_low %} ({% translate "low" context "battery" %}){% endif %}</span>{% else %}{% missing %}{% endif %}</dd></div>
   <div><dt>{% translate "Updated" %}</dt><dd>{% if tank.updated_at %}{% ui_time tank.updated_at "recent" %}{% else %}{% missing %}{% endif %}</dd></div>
 </dl>

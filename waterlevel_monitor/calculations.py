@@ -32,3 +32,8 @@ def level(water_kpa: float, air_kpa: float, config) -> Level:
     )
     fill = 100.0 * depth / config.height_m
     return Level(depth, fill, config.capacity_l * fill / 100.0)
+
+
+def zero_offset_pa(water_kpa: float, air_kpa: float, current_offset_pa: float = 0.0) -> float:
+    """Pressure offset (42769/0/2, Pa) that aligns water_kpa with air_kpa in air."""
+    return round(current_offset_pa + (air_kpa - water_kpa) * 1000.0, 1)

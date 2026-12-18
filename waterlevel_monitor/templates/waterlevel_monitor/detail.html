@@ -16,14 +16,28 @@
 </div>
 {% endif %}
 <div id="wl-tank"{% if live_url %} data-ui-live-target{% if tank.endpoint %} data-ui-live-id="{{ tank.endpoint.pk }}"{% endif %} hx-get="{{ request.get_full_path }}" hx-trigger="ui:refresh, ui:resync from:body" hx-select="#wl-tank" hx-select-oob="#wl-state" hx-swap="outerHTML" hx-sync="this:replace"{% endif %}>
-<nav class="wl-tiles" aria-label="{% translate 'Current values' %}">
+{% if tank.water_below_air %}
+<div class="fnx-callout fnx-tone-warning mb-3">
+  {% icon "alert-triangle" %}
+  <div class="fnx-callout-body">
+    <div class="fnx-callout-title">{% translate "Water pressure is below air pressure" %}</div>
+    <div>{% blocktranslate with water=tank.water_kpa|floatformat:2 air=tank.air_kpa|floatformat:2 %}Water reads {{ water }} kPa while air reads {{ air }} kPa. The level is clamped to 0 m above the sensor. If the sensor is in air, zero the pressure offset below.{% endblocktranslate %}</div>
+  </div>
+  {% if can_operate and zero_offset_pa is not None %}
+  <div class="fnx-callout-actions">
+    <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#wl-zero-dialog">{% icon "adjustments" %}{% translate "Zero offset…" %}</button>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+<nav class="wl-tiles{% if tiles|length > 6 %} wl-tiles-wide{% endif %}" aria-label="{% translate 'Current values' %}">
   {% for tile in tiles %}
   <a class="card wl-tile wl-tile-{{ tile.key }}{% if tile.active %} active{% endif %}" href="{{ tile.href }}"{% if tile.active %} aria-current="true"{% endif %} title="{% blocktranslate with value=tile.label %}Show the {{ value }} history{% endblocktranslate %}" hx-get="{{ tile.href }}" hx-target="#wl-tank" hx-select="#wl-tank" hx-swap="outerHTML" hx-push-url="true">
     {% if tile.key == "fill" %}{% include "waterlevel_monitor/partials/tank_gauge.html" %}{% endif %}
     <span class="wl-tile-text">
       <span class="wl-tile-label">{{ tile.label }}</span>
       <span class="wl-tile-value{% if tile.key == 'battery' and tank.battery_low %} wl-battery-low{% endif %}">{% if tile.value %}{{ tile.value }}{% elif tile.key == "air_pressure" and tank.endpoint %}{% translate "Not reported by the device; the app uses 101.325 kPa" as reason %}{% missing reason %}{% else %}{% missing %}{% endif %}</span>
-      {% if tile.key == "fill" and tank.level %}<span class="wl-tile-sub">{{ tank.level.volume_l|floatformat:0 }} l / {{ tank.config.capacity_l|floatformat:0 }} l · {{ tank.level.depth_m|floatformat:2 }} m</span>{% elif tile.key == "battery" and tank.battery_low %}<span class="wl-tile-sub wl-battery-low">{% translate "low" context "battery" %}</span>{% endif %}
+      {% if tile.key == "fill" and tank.level %}<span class="wl-tile-sub">{{ tank.level.volume_l|floatformat:0 }} l / {{ tank.config.capacity_l|floatformat:0 }} l · {{ tank.level.depth_m|floatformat:2 }} m</span>{% elif tile.key == "battery" and tank.battery_v is not None %}<span class="wl-tile-sub{% if tank.battery_low %} wl-battery-low{% endif %}">{{ tank.battery_v|floatformat:2 }} V{% if tank.battery_low %} · {% translate "low" context "battery" %}{% endif %}</span>{% elif tile.key == "battery" and tank.battery_low %}<span class="wl-tile-sub wl-battery-low">{% translate "low" context "battery" %}</span>{% endif %}
     </span>
   </a>
   {% endfor %}
@@ -106,7 +120,45 @@
         </form>
         {% endfor %}
       </div>
+      {% if zero_offset_pa is not None %}
+      <div class="card-footer wl-zero">
+        <div class="wl-zero-text">
+          <div class="wl-zero-title">{% translate "Zero pressure offset" %}</div>
+          <div class="form-hint">{% translate "Compensates the static offset between water and air sensor. Altitude and weather are cancelled automatically by the air sensor." %}</div>
+        </div>
+        <button class="btn btn-outline-primary" type="button"{% if can_operate %} data-bs-toggle="modal" data-bs-target="#wl-zero-dialog"{% else %} disabled title="{% translate 'You need the Operator role in this site.' %}"{% endif %}>{% icon "adjustments" %}{% blocktranslate with offset=zero_offset_pa|floatformat:1 %}Zero offset ({{ offset }} Pa)…{% endblocktranslate %}</button>
+      </div>
+      {% endif %}
     </div>
   </div>
 </div>
+
+{% if can_operate and zero_offset_pa is not None %}
+<div class="modal modal-blur fade" id="wl-zero-dialog" tabindex="-1" aria-labelledby="wl-zero-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{% url 'waterlevel:zero_offset' tank.pk %}">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title" id="wl-zero-title">{% translate "Zero pressure offset?" %}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button>
+      </div>
+      <div class="modal-body">
+        <div class="datagrid fnx-datagrid">
+          <div class="datagrid-item"><div class="datagrid-title">{% translate "Water pressure" %}</div><div class="datagrid-content">{{ tank.water_kpa|floatformat:2 }} kPa</div></div>
+          <div class="datagrid-item"><div class="datagrid-title">{% translate "Air pressure" %}</div><div class="datagrid-content">{{ tank.air_kpa|floatformat:2 }} kPa</div></div>
+          <div class="datagrid-item"><div class="datagrid-title">{% translate "Writes" %}</div><div class="datagrid-content"><span class="fnx-code">/42769/0/2</span> · {{ zero_offset_pa|floatformat:1 }} Pa</div></div>
+        </div>
+        <div class="fnx-callout fnx-tone-warning mt-3 mb-0">
+          {% icon "alert-triangle" %}
+          <div class="fnx-callout-body">{% translate "Only continue when the water sensor is out of the water (in air). If the sensor is submerged, the current water depth will be treated as 0 m." %}</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-bs-dismiss="modal">{% translate "Cancel" %}</button>
+        <button type="submit" class="btn btn-primary">{% icon "adjustments" %}{% blocktranslate with offset=zero_offset_pa|floatformat:1 %}Write {{ offset }} Pa{% endblocktranslate %}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}

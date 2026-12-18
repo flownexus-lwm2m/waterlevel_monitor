@@ -14,13 +14,16 @@ from datetime import datetime, timedelta
 
 from django.utils.formats import number_format
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
+from django.utils.translation import gettext_lazy
 from ui.charts import LINE, Chart, Series, epoch, with_gaps
 
 from .calculations import level
 from .tanks import (
     AIR_PRESSURE,
+    AIR_TEMPERATURE,
     BATTERY,
+    HUMIDITY,
+    SIGNAL_STRENGTH,
     STANDARD_AIR_KPA,
     WATER_PRESSURE,
     WATER_TEMPERATURE,
@@ -46,6 +49,7 @@ class Metric:
     decimals: int
     derived: bool = False
     y_range: tuple[float, float] | None = None
+    optional: bool = False
 
     def format(self, value: float) -> str:
         return f"{number_format(value, self.decimals)} {self.unit}"
@@ -53,11 +57,18 @@ class Metric:
 
 # Fill level is derived from the water and air pressure; the others are stored values.
 METRICS = {
-    "fill": Metric(_lazy("Fill level"), WATER_PRESSURE, "%", 1, derived=True, y_range=PERCENT),
-    "temperature": Metric(_lazy("Water temperature"), WATER_TEMPERATURE, "°C", 1),
-    "water_pressure": Metric(_lazy("Water pressure"), WATER_PRESSURE, "kPa", 2),
-    "air_pressure": Metric(_lazy("Air pressure"), AIR_PRESSURE, "kPa", 2),
-    "battery": Metric(_lazy("Battery"), BATTERY, "%", 0, y_range=PERCENT),
+    "fill": Metric(
+        gettext_lazy("Fill level"), WATER_PRESSURE, "%", 1, derived=True, y_range=PERCENT
+    ),
+    "temperature": Metric(gettext_lazy("Water temperature"), WATER_TEMPERATURE, "°C", 1),
+    "air_temperature": Metric(gettext_lazy("Air temperature"), AIR_TEMPERATURE, "°C", 1),
+    "humidity": Metric(
+        gettext_lazy("Air humidity"), HUMIDITY, "%RH", 1, y_range=PERCENT, optional=True
+    ),
+    "water_pressure": Metric(gettext_lazy("Water pressure"), WATER_PRESSURE, "kPa", 2),
+    "air_pressure": Metric(gettext_lazy("Air pressure"), AIR_PRESSURE, "kPa", 2),
+    "battery": Metric(gettext_lazy("Battery"), BATTERY, "%", 0, y_range=PERCENT),
+    "signal": Metric(gettext_lazy("Signal strength"), SIGNAL_STRENGTH, "dBm", 0, optional=True),
 }
 DEFAULT_METRIC = "fill"
 

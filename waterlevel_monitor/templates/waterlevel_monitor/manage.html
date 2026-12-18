@@ -5,6 +5,23 @@
 {% block page_title %}{% translate "Manage tanks" %}{% endblock %}
 
 {% block content %}
+{% if unassigned %}
+<div class="fnx-callout fnx-tone-unknown mb-3">
+  {% icon "info-circle" %}
+  <div class="fnx-callout-body">
+    <div class="fnx-callout-title">{% translate "Unassigned pressure devices" %}</div>
+    <div>{% translate "These devices report the water pressure (3323/0/5700) but no tank uses them." %}</div>
+    <ul class="wl-unassigned">
+      {% for endpoint in unassigned %}
+      <li>
+        <span class="fnx-code">{{ endpoint.endpoint }}</span>
+        <form method="post" action="{% url 'waterlevel:adopt' endpoint.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit">{% icon "plus" %}{% translate "Add as tank" %}</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
 <div class="row row-cards">
   <div class="col-xl-8">
     <div class="card">

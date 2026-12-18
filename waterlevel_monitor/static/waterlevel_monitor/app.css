@@ -68,11 +68,14 @@
 .wl-tile-sub { font-size: .8125rem; color: var(--tblr-secondary-color); font-variant-numeric: tabular-nums; }
 @media (min-width: 768px) {
   .wl-tiles { grid-template-columns: 1.3fr 1fr 1fr; }
-  .wl-tile-fill { grid-column: auto; grid-row: span 2; }
+  .wl-tile-fill { grid-column: auto; }
+  .wl-tiles-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wl-tiles-wide .wl-tile-fill { grid-column: span 2; }
 }
 @media (min-width: 1200px) {
-  .wl-tiles { grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)); }
-  .wl-tile-fill { grid-row: auto; }
+  .wl-tiles { grid-template-columns: 1.7fr repeat(5, minmax(0, 1fr)); }
+  .wl-tiles-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wl-tiles-wide .wl-tile-fill { grid-column: auto; }
 }
 
 .wl-history-header { flex-wrap: wrap; gap: .5rem 1rem; }
@@ -96,6 +99,10 @@
 .wl-range[hidden] { display: none; }
 
 .wl-settings .card-body > .fnx-muted { margin-bottom: 1rem; }
+.wl-zero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
+.wl-zero-text { flex: 1 1 14rem; min-width: 0; }
+.wl-zero-title { font-weight: 600; font-size: .875rem; }
+.wl-zero .form-hint { margin: .125rem 0 0; }
 
 .wl-overview-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .wl-overview-grid > .wl-tank-card { container-type: inline-size; margin: 0; }
@@ -109,7 +116,7 @@
 .wl-overview-figures { min-width: 0; flex: 1; }
 .wl-overview-fill { font-size: 2.5rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .wl-overview-volume { margin-top: .25rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
-.wl-overview-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0; padding-block: .75rem; border-block: 1px solid var(--tblr-border-color); }
+.wl-overview-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; padding-block: .75rem; border-block: 1px solid var(--tblr-border-color); }
 .wl-overview-facts div { display: flex; flex-direction: column; gap: .125rem; min-width: 0; }
 .wl-overview-facts dt { font-size: .75rem; font-weight: 400; color: var(--tblr-secondary-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wl-overview-facts dd { margin: 0; font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

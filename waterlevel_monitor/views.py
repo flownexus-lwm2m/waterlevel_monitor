@@ -25,11 +25,13 @@ from sensordata.models import ResourceType
 from ui.access import Role, has_site_role, site_member_required
 from ui.views import ALL_SITES_KEY
 
+from .calculations import zero_offset_pa as calc_zero_offset_pa
 from .forms import AssignForm, DeviceWriteForm, TankConfigForm, TankCreateForm
 from .history import DEFAULT_METRIC, METRICS, history_chart
 from .models import Tank
 from .tanks import (
     CONFIG_OBJECT,
+    PRESSURE_OFFSET_RESOURCE,
     add_tank,
     assign,
     assignable_endpoints,
@@ -154,23 +156,14 @@ def _card(tank, start, end):
 @site_member_required
 def index(request):
     tanks = load_tanks(scope_tanks(request), scope_endpoints(request))
-    can_manage = _can_manage(request)
     now = timezone.now()
     trend_start = now - RANGES[DEFAULT_RANGE][0]
     context = {
         "cards": [_card(tank, trend_start, now) for tank in tanks],
-        "unassigned": list(unassigned_endpoints(request)) if can_manage else [],
-        "can_manage": can_manage,
         "live_url": live_url(request),
         "nav": "tanks",
     }
     return render(request, "waterlevel_monitor/index.html", context)
-
-
-def _device_rows(endpoint):
-    reported = device_config(endpoint)
-    types = ResourceType.objects.filter(object_id=CONFIG_OBJECT).order_by("resource_id")
-    return [{"type": rt, "reported": reported.get(rt.resource_id)} for rt in types if rt.writable]
 
 
 def _query(**params) -> str:
@@ -204,20 +197,43 @@ def _tiles(tank, metrics, selected):
     values = {
         "fill": tank.level.fill_percent if tank.level else None,
         "temperature": tank.temperature_c,
+        "air_temperature": tank.air_temperature_c,
+        "humidity": tank.humidity_rh,
         "water_pressure": tank.water_kpa,
         "air_pressure": tank.air_kpa,
         "battery": tank.battery_percent,
+        "signal": tank.signal_dbm,
     }
-    return [
-        {
-            "key": key,
-            "label": label,
-            "href": href,
-            "active": key == selected,
-            "value": None if values[key] is None else METRICS[key].format(values[key]),
-        }
-        for key, label, href in metrics
-    ]
+    tiles = []
+    for key, label, href in metrics:
+        spec = METRICS[key]
+        value = values[key]
+        if spec.optional and value is None and key != selected:
+            continue
+        tiles.append(
+            {
+                "key": key,
+                "label": label,
+                "href": href,
+                "active": key == selected,
+                "value": None if value is None else spec.format(value),
+            }
+        )
+    return tiles
+
+
+def _current_offset_pa(reported: dict) -> float:
+    row = reported.get(PRESSURE_OFFSET_RESOURCE)
+    if row is None:
+        return 0.0
+    value = row.get_value()
+    return float(value) if value is not None else 0.0
+
+
+def _suggested_zero_offset_pa(tank, reported: dict) -> float | None:
+    if tank.water_kpa is None or tank.air_kpa is None:
+        return None
+    return calc_zero_offset_pa(tank.water_kpa, tank.air_kpa, _current_offset_pa(reported))
 
 
 def _detail(request, tank, *, config_form=None, status=200):
@@ -227,6 +243,19 @@ def _detail(request, tank, *, config_form=None, status=200):
     endpoint = tank.endpoint
     show = endpoint is not None and not period.error
     ranges, metrics = _history_links(request, period, metric)
+    reported = device_config(endpoint) if endpoint else {}
+    device_rows = (
+        [
+            {"type": rt, "reported": reported.get(rt.resource_id)}
+            for rt in ResourceType.objects.filter(object_id=CONFIG_OBJECT).order_by("resource_id")
+            if rt.writable
+        ]
+        if endpoint
+        else []
+    )
+    has_offset_resource = any(
+        row["type"].resource_id == PRESSURE_OFFSET_RESOURCE for row in device_rows
+    )
     context = {
         "tank": tank,
         "chart": history_chart(
@@ -243,7 +272,10 @@ def _detail(request, tank, *, config_form=None, status=200):
         "period": period,
         "can_operate": _can_manage(request),
         "config_form": config_form or TankConfigForm(instance=tank.config),
-        "device_rows": _device_rows(endpoint) if endpoint else [],
+        "device_rows": device_rows,
+        "zero_offset_pa": _suggested_zero_offset_pa(tank, reported)
+        if endpoint and has_offset_resource
+        else None,
         "live_url": live_url(request),
         "nav": "tanks",
     }
@@ -299,6 +331,38 @@ def write_device(request, pk):
     return redirect("waterlevel:detail", pk=pk)
 
 
+@site_member_required
+@require_POST
+def zero_offset(request, pk):
+    _require_manage(request)
+    tank = _tank_or_404(request, pk)
+    if tank.endpoint is None:
+        raise Http404
+    reported = device_config(tank.endpoint)
+    offset = _suggested_zero_offset_pa(tank, reported)
+    if offset is None:
+        messages.error(request, _("Both water and air pressure are needed to zero the offset."))
+        return redirect("waterlevel:detail", pk=pk)
+    path = f"/{CONFIG_OBJECT}/0/{PRESSURE_OFFSET_RESOURCE}"
+    principal = services.Principal.for_user(request.user)
+    try:
+        services.queue_write(principal, tank.endpoint.endpoint, path, offset)
+    except (ServicePermissionDenied, NotFound) as exc:
+        raise PermissionDenied from exc
+    except InvalidRequest as exc:
+        messages.error(request, "; ".join(exc.errors.values()))
+    else:
+        messages.success(
+            request,
+            _(
+                "Pressure offset %(offset)s Pa queued for %(path)s. "
+                "The device applies it when it is online."
+            )
+            % {"offset": offset, "path": path},
+        )
+    return redirect("waterlevel:detail", pk=pk)
+
+
 def _manage(request, *, create_form=None, status=200):
     can_manage = _can_manage(request)
     tanks = list(scope_tanks(request))
@@ -320,6 +384,7 @@ def _manage(request, *, create_form=None, status=200):
         rows = [{"tank": tank, "form": None} for tank in tanks]
     context = {
         "rows": rows,
+        "unassigned": list(unassigned_endpoints(request)) if can_manage else [],
         "create_form": create_form if can_manage else None,
         "can_manage": can_manage,
         "nav": "manage",
@@ -387,6 +452,6 @@ def adopt(request, endpoint_pk):
         tank = add_tank(request.site, endpoint.endpoint, endpoint)
     except IntegrityError:
         messages.info(request, _("Another tank uses this device now."))
-        return redirect("waterlevel:index")
+        return redirect("waterlevel:manage")
     messages.success(request, _("Tank %(name)s added.") % {"name": tank.name})
     return redirect("waterlevel:detail", pk=tank.pk)
