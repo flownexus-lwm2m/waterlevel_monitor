@@ -486,12 +486,21 @@ values, history, tank settings form, and device configuration
 </ul>
 <p>The history shows one value at a time: fill level (default), water
 temperature, water pressure, air pressure or battery level. It covers 6
-hours, 24 hours (default), 7 days, 30 days, 1 year, or a custom range of whole
-days in the time zone of the user profile. The chart shows at most 200
-points: for more values, the database calculates the mean of equal time
-buckets (TimescaleDB <code class="docutils literal notranslate"><span class="pre">time_bucket</span></code>). For the fill level, the app
-calculates the level from the mean pressures. <strong>Latest</strong> is the newest value in
-the range.</p>
+hours, 24 hours (default), 7 days, 30 days, 1 year, or a custom range of
+date and time in the time zone of the user profile. A link with dates only
+selects whole days. The period links, the custom range form and the tiles
+replace the tank section with htmx, so the page does not reload.</p>
+<p>The chart uses the flownexus chart layer (<code class="docutils literal notranslate"><span class="pre">ui.charts</span></code>, <code class="docutils literal notranslate"><span class="pre">{%</span> <span class="pre">chart</span> <span class="pre">%}</span></code>,
+uPlot). It shows at most 800 points: for more values, the database
+calculates the mean, minimum and maximum of equal time buckets (TimescaleDB
+<code class="docutils literal notranslate"><span class="pre">time_bucket</span></code>), and the chart draws the minimum to maximum as a band. For
+the fill level, the app calculates the level from the mean, minimum and
+maximum water pressure. A gap of more than three times the usual interval
+breaks the line. Fill level and battery level use a fixed scale from 0 to
+100 %. Drag across the chart to select a custom range; <strong>Zoom out</strong> shows a
+custom range three times as wide. <strong>Latest</strong> is the newest value in the
+range. The tank cards show the fill level of the last 24 hours as a small
+chart of the same type.</p>
 <p>The device configuration form shows each writable resource of object 42769
 with its last reported value. A write goes to the flownexus operation queue,
 and the device gets it when it is online. If flownexus does not know object
@@ -520,10 +529,10 @@ and replaces only the live part. The forms do not reload. See <a class="referenc
 </section>
 <section id="fleet-metric">
 <h2>Fleet Metric<a class="headerlink" href="#fleet-metric" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">WaterlevelMonitorConfig.fleet_metrics</span></code> adds the distribution metric
-<code class="docutils literal notranslate"><span class="pre">waterlevel_fill</span></code> (<strong>Tank fill level</strong>) to the flownexus Overview widget
-<strong>Fleet metrics</strong>. It shows the fill levels of all tanks with an assigned endpoint in buckets of 20,
-40, 60, 80 and 100 %.</p>
+<p><code class="docutils literal notranslate"><span class="pre">WaterlevelMonitorConfig.fleet_metrics</span></code> adds <code class="docutils literal notranslate"><span class="pre">waterlevel_fill</span></code> (<strong>Tank
+fill level</strong>) to the flownexus Overview widget <strong>Fleet metrics</strong>. It shows
+the median fill level across tanks with an assigned endpoint, the count
+reporting, and how many tanks are below 20 %.</p>
 <p>The app also sets <code class="docutils literal notranslate"><span class="pre">theme_css</span></code> (accent color) and <code class="docutils literal notranslate"><span class="pre">logo</span></code>.</p>
 </section>
 <section id="translations">

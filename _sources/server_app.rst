@@ -124,12 +124,22 @@ Pages
 
 The history shows one value at a time: fill level (default), water
 temperature, water pressure, air pressure or battery level. It covers 6
-hours, 24 hours (default), 7 days, 30 days, 1 year, or a custom range of whole
-days in the time zone of the user profile. The chart shows at most 200
-points: for more values, the database calculates the mean of equal time
-buckets (TimescaleDB ``time_bucket``). For the fill level, the app
-calculates the level from the mean pressures. **Latest** is the newest value in
-the range.
+hours, 24 hours (default), 7 days, 30 days, 1 year, or a custom range of
+date and time in the time zone of the user profile. A link with dates only
+selects whole days. The period links, the custom range form and the tiles
+replace the tank section with htmx, so the page does not reload.
+
+The chart uses the flownexus chart layer (``ui.charts``, ``{% chart %}``,
+uPlot). It shows at most 800 points: for more values, the database
+calculates the mean, minimum and maximum of equal time buckets (TimescaleDB
+``time_bucket``), and the chart draws the minimum to maximum as a band. For
+the fill level, the app calculates the level from the mean, minimum and
+maximum water pressure. A gap of more than three times the usual interval
+breaks the line. Fill level and battery level use a fixed scale from 0 to
+100 %. Drag across the chart to select a custom range; **Zoom out** shows a
+custom range three times as wide. **Latest** is the newest value in the
+range. The tank cards show the fill level of the last 24 hours as a small
+chart of the same type.
 
 The device configuration form shows each writable resource of object 42769
 with its last reported value. A write goes to the flownexus operation queue,
@@ -164,10 +174,10 @@ and replaces only the live part. The forms do not reload. See `Live Updates
 Fleet Metric
 ------------
 
-``WaterlevelMonitorConfig.fleet_metrics`` adds the distribution metric
-``waterlevel_fill`` (**Tank fill level**) to the flownexus Overview widget
-**Fleet metrics**. It shows the fill levels of all tanks with an assigned endpoint in buckets of 20,
-40, 60, 80 and 100 %.
+``WaterlevelMonitorConfig.fleet_metrics`` adds ``waterlevel_fill`` (**Tank
+fill level**) to the flownexus Overview widget **Fleet metrics**. It shows
+the median fill level across tanks with an assigned endpoint, the count
+reporting, and how many tanks are below 20 %.
 
 The app also sets ``theme_css`` (accent color) and ``logo``.
 
