@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Apply with "west patch apply" after "west update".
+
+patches:
+  - path: zephyr/lps2xdf-fix-decimal-part-in-4060-hpa-full-scale.patch
+    sha256sum: 0a38de99d6bf9fdaf5449eb8334a6ed7aab196d70aa6b3905ad8086fd04d82c0
+    module: zephyr
+    author: Benjamin Cabé
+    email: benjamin@zephyrproject.org
+    date: 2026-08-12
+    upstreamable: false
+    merge-status: true
+    merge-commit: c80298d51a843dbeb5b6df77d4e5cc386e4ce063
+    comments: |
+      Backport for sdk-zephyr ncs-v3.4.3. Without it, the LPS28DFW water
+      sensor (4060 hPa full scale) reports only half of the fractional kPa.
+      Drop it when the NCS revision includes the upstream commit.

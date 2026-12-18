@@ -5,20 +5,25 @@ manifest:
     path: waterlevel_monitor
 
   remotes:
-    - name: zephyrproject-rtos
-      url-base: https://github.com/zephyrproject-rtos
+    - name: ncs
+      url-base: https://github.com/nrfconnect
 
   projects:
-    - name: zephyr
-      remote: zephyrproject-rtos
-      repo-path: zephyr
-      revision: main
+    - name: nrf
+      remote: ncs
+      repo-path: sdk-nrf
+      revision: v3.4.3
       import:
         name-allowlist:
           - cmsis_6
+          - hal_nordic
           - hal_st
-          - hal_stm32
           - mbedtls
           - mcuboot
+          - nrfxlib
+          - oberon-psa-crypto
+          - segger
           - tf-psa-crypto
+          - trusted-firmware-m
           - zcbor
+          - zephyr

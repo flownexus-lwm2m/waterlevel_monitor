@@ -1,0 +1,58 @@
+From c80298d51a843dbeb5b6df77d4e5cc386e4ce063 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Benjamin=20Cab=C3=A9?= <benjamin@zephyrproject.org>
+Date: Wed, 12 Aug 2026 09:36:11 +0000
+Subject: [PATCH] drivers: sensor: lps2xdf: fix decimal part in 4060 hPa full
+ scale
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The pressure fractional part was always scaled with the 3125/128
+factor, which is only exact for the 4096 LSB/hPa sensitivity (1260 hPa
+full scale). In the 4060 hPa mode (fs = 1, 2048 LSB/hPa) that halved
+the decimal part; use 6250/128 there instead.
+
+Signed-off-by: Benjamin Cabé <benjamin@zephyrproject.org>
+Assisted-by: Claude:fable-5
+---
+ drivers/sensor/st/lps2xdf/lps2xdf.c | 13 +++++++------
+ 1 file changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/sensor/st/lps2xdf/lps2xdf.c b/drivers/sensor/st/lps2xdf/lps2xdf.c
+index fc907ce5741..9832599927c 100644
+--- a/drivers/sensor/st/lps2xdf/lps2xdf.c
++++ b/drivers/sensor/st/lps2xdf/lps2xdf.c
+@@ -92,7 +92,7 @@ static inline void lps2xdf_press_convert(const struct device *dev,
+ {
+ 	const struct lps2xdf_config *const cfg = dev->config;
+ 	int32_t press_tmp = raw_val >> 8; /* raw value is left aligned (24 msb) */
+-	int divider;
++	int divider, factor;
+ 
+ 	/* Pressure sensitivity is:
+ 	 * - 4096 LSB/hPa for Full-Scale of 260 - 1260 hPa:
+@@ -101,15 +101,16 @@ static inline void lps2xdf_press_convert(const struct device *dev,
+ 	 */
+ 	if (cfg->fs == 0) {
+ 		divider = 40960;
++		/* For the decimal part use (3125 / 128) as a factor instead of
++		 * (1000000 / 40960) to avoid int32 overflow
++		 */
++		factor = 3125;
+ 	} else {
+ 		divider = 20480;
++		factor = 6250;
+ 	}
+ 	val->val1 = press_tmp / divider;
+-
+-	/* For the decimal part use (3125 / 128) as a factor instead of
+-	 * (1000000 / 40960) to avoid int32 overflow
+-	 */
+-	val->val2 = (press_tmp % divider) * 3125 / 128;
++	val->val2 = (press_tmp % divider) * factor / 128;
+ }
+ 
+ 
+-- 
+2.56.1
+
