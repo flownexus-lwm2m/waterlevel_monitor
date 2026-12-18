@@ -171,6 +171,7 @@
     <div class="bd-toc-item navbar-nav active">
         <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="firmware.html">Firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hardware.html">Hardware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a></li>
 <li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a></li>
@@ -363,8 +364,10 @@ the ambient air pressure, and shows it in the flownexus web interface at
 <p>The repository contains these parts:</p>
 <ul class="simple">
 <li><p><strong>Firmware (``firmware/``):</strong> Zephyr Lightweight M2M (LwM2M) client for
-<code class="docutils literal notranslate"><span class="pre">native_sim</span></code>. Two emulated ST LPS28DFW sensors supply the water and air
-pressure.</p></li>
+<code class="docutils literal notranslate"><span class="pre">native_sim</span></code> and the Nordic Thingy:91. On <code class="docutils literal notranslate"><span class="pre">native_sim</span></code>, two emulated
+ST LPS28DFW sensors supply the water and air pressure. On the Thingy:91, an
+external LPS28DFW supplies the water pressure and the on-board BME680 the
+air pressure.</p></li>
 <li><p><strong>Object model (``lwm2m-models/``):</strong> OMA XML file of the custom sampler
 configuration object 42769.</p></li>
 <li><p><strong>Server app (``waterlevel_monitor/``):</strong> Django app that flownexus loads
@@ -402,8 +405,9 @@ open its page)</span><a class="headerlink" href="#mgram-architecture_stack" titl
 <p>Data flows from the device to the app as follows:</p>
 <ol class="arabic simple">
 <li><p>The device sends <code class="docutils literal notranslate"><span class="pre">3323/0/5700</span></code> (water pressure), <code class="docutils literal notranslate"><span class="pre">3323/1/5700</span></code> (air
-pressure), <code class="docutils literal notranslate"><span class="pre">3303/0/5700</span></code> (water temperature) and <code class="docutils literal notranslate"><span class="pre">3/0/9</span></code> (battery
-level) with the LwM2M Send operation in SenML CBOR at each report interval.</p></li>
+pressure), <code class="docutils literal notranslate"><span class="pre">3303/0/5700</span></code> (water temperature), <code class="docutils literal notranslate"><span class="pre">3303/1/5700</span></code> (air
+temperature) and <code class="docutils literal notranslate"><span class="pre">3/0/9</span></code> (battery level) with the LwM2M Send operation
+in SenML CBOR at each report interval.</p></li>
 <li><p>Leshan receives the Send and forwards the values to the Django ingest API.</p></li>
 <li><p>Django stores the values as flownexus resources. It stores only resources
 with a known object model, so Leshan and Django both load

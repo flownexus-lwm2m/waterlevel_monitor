@@ -11,9 +11,8 @@ Hardware
       Thingy:91 with an ST LPS28DFW pressure sensor in a waterproof housing.
 
 The hardware prototype is a Nordic Thingy:91 with a connected ST LPS28DFW
-pressure sensor. The firmware in this repository runs only on ``native_sim``
-with emulated sensors, see :ref:`firmware`. It does not support the
-hardware yet.
+pressure sensor. The firmware supports it as board ``thingy91/nrf9160/ns``,
+see :ref:`firmware-thingy91`.
 
 .. figure:: images/hardware_assembled.jpg
    :width: 70%
@@ -43,6 +42,30 @@ wires are named PE and 1 to 4.
      - Interrupt
    * - 4
      - VCC 1.8 V
+
+The sensor is on the Thingy:91 sensor bus ``i2c2`` of the nRF9160, together
+with the on-board sensors:
+
+.. list-table:: Connection to the nRF9160
+   :header-rows: 1
+   :widths: 20 30 50
+
+   * - Cable pin
+     - nRF9160
+     - Function
+   * - 1
+     - P0.11
+     - ``i2c2`` SDA
+   * - 2
+     - P0.12
+     - ``i2c2`` SCL
+   * - 3
+     - (not used)
+     - The firmware polls the sensor and does not use the interrupt.
+
+The LPS28DFW has the I2C address 0x5C. Because of the long cable,
+``i2c2`` runs at 100 kHz. The on-board BME680 (address 0x76) on the same bus
+measures the ambient air pressure in the vented housing.
 
 .. figure:: images/pressure_sensor_housing.jpg
    :width: 25%

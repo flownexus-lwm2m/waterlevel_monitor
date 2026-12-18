@@ -170,6 +170,7 @@
     <div class="bd-toc-item navbar-nav active">
         <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="firmware.html">Firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="testing.html">Testing</a></li>
 <li class="toctree-l1"><a class="reference internal" href="hardware.html">Hardware</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Server App</a></li>
 <li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a></li>
@@ -470,42 +471,53 @@ name. Rows of endpoints without a site are dropped.</p>
 <h2>Pages<a class="headerlink" href="#pages" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Tanks (``/apps/waterlevel/``):</strong> One card per tank with a gauge, fill
-level, volume, water temperature, battery level (<code class="docutils literal notranslate"><span class="pre">3/0/9</span></code>), reachability
-and the fill level of the last 24 hours on a 0–100 % scale. The cards fill
-the page width, because a site has few tanks. A battery level of 20 % or
-less shows as low. For
-Operators, the callout <strong>Unassigned pressure devices</strong> above the cards lists
-the endpoints of the site that report <code class="docutils literal notranslate"><span class="pre">3323/0/5700</span></code> and have no tank.
-<strong>Add as tank</strong> creates a tank for one of them.</p></li>
+level, volume, water and air temperature, battery level (<code class="docutils literal notranslate"><span class="pre">3/0/9</span></code>),
+reachability and the fill level of the last 24 hours on a 0–100 % scale.
+The cards fill the page width, because a site has few tanks. A battery
+level of 20 % or less shows as low.</p></li>
 <li><p><strong>Manage tanks (``/apps/waterlevel/tanks/``):</strong> Add a tank, assign or
 remove its device, and delete it. The device list shows the endpoints of
-the selected site, the ones that report <code class="docutils literal notranslate"><span class="pre">3323/0/5700</span></code> first.</p></li>
+the selected site, the ones that report <code class="docutils literal notranslate"><span class="pre">3323/0/5700</span></code> first. For
+Operators, the callout <strong>Unassigned pressure devices</strong> lists the endpoints
+of the site that report <code class="docutils literal notranslate"><span class="pre">3323/0/5700</span></code> and have no tank; <strong>Add as tank</strong>
+creates a tank for one of them.</p></li>
 <li><p><strong>Tank detail (``/apps/waterlevel/tanks/&lt;pk&gt;/``):</strong> Tiles with the current
 values, history, tank settings form, and device configuration
-(<code class="docutils literal notranslate"><span class="pre">42769/0</span></code>). A tile selects the value that the history shows.</p></li>
+(<code class="docutils literal notranslate"><span class="pre">42769/0</span></code>). A tile selects the value that the history shows. The battery
+tile also shows the battery voltage (<code class="docutils literal notranslate"><span class="pre">3/0/7/0</span></code>) when the device reports it.
+If the water pressure is below the air pressure, a warning callout above the
+tiles explains that the depth is clamped to 0 m above the sensor.</p></li>
 </ul>
 <p>The history shows one value at a time: fill level (default), water
-temperature, water pressure, air pressure or battery level. It covers 6
-hours, 24 hours (default), 7 days, 30 days, 1 year, or a custom range of
-date and time in the time zone of the user profile. A link with dates only
-selects whole days. The period links, the custom range form and the tiles
-replace the tank section with htmx, so the page does not reload.</p>
+temperature, air temperature, water pressure, air pressure or battery level,
+plus air humidity (<code class="docutils literal notranslate"><span class="pre">3304/0/5700</span></code>) and signal strength (<code class="docutils literal notranslate"><span class="pre">4/0/2</span></code>) when the
+device reports them. It covers 6 hours, 24 hours (default), 7 days, 30 days,
+1 year, or a custom range of date and time in the time zone of the user
+profile. A link with dates only selects whole days. The period links, the
+custom range form and the tiles replace the tank section with htmx, so the
+page does not reload.</p>
 <p>The chart uses the flownexus chart layer (<code class="docutils literal notranslate"><span class="pre">ui.charts</span></code>, <code class="docutils literal notranslate"><span class="pre">{%</span> <span class="pre">chart</span> <span class="pre">%}</span></code>,
 uPlot). It shows at most 800 points: for more values, the database
 calculates the mean, minimum and maximum of equal time buckets (TimescaleDB
 <code class="docutils literal notranslate"><span class="pre">time_bucket</span></code>), and the chart draws the minimum to maximum as a band. For
 the fill level, the app calculates the level from the mean, minimum and
 maximum water pressure. A gap of more than three times the usual interval
-breaks the line. Fill level and battery level use a fixed scale from 0 to
-100 %. Drag across the chart to select a custom range; <strong>Zoom out</strong> shows a
-custom range three times as wide. <strong>Latest</strong> is the newest value in the
-range. The tank cards show the fill level of the last 24 hours as a small
+breaks the line. Fill level, air humidity and battery level use a fixed scale
+from 0 to 100 %. Drag across the chart to select a custom range; <strong>Zoom out</strong>
+shows a custom range three times as wide. <strong>Latest</strong> is the newest value in
+the range. The tank cards show the fill level of the last 24 hours as a small
 chart of the same type.</p>
 <p>The device configuration form shows each writable resource of object 42769
 with its last reported value. A write goes to the flownexus operation queue,
-and the device gets it when it is online. If flownexus does not know object
-42769, the form shows a hint to mount <code class="docutils literal notranslate"><span class="pre">lwm2m-models/</span></code> and set
-<code class="docutils literal notranslate"><span class="pre">FLOWNEXUS_LWM2M_MODELS_DIR</span></code>.</p>
+and the device gets it when it is online. When both water and air pressure are
+reported, <strong>Zero offset</strong> calculates the pressure offset
+(<code class="docutils literal notranslate"><span class="pre">current_offset</span> <span class="pre">+</span> <span class="pre">(p_air</span> <span class="pre">−</span> <span class="pre">p_water)</span> <span class="pre">×</span> <span class="pre">1000</span></code> Pa) and, after confirmation,
+queues a write to <code class="docutils literal notranslate"><span class="pre">42769/0/2</span></code>. This compensates the static tolerance between
+the two pressure sensors; altitude and weather changes cancel out automatically
+through the air pressure sensor. Zero the offset only while the water sensor is
+out of the water (in air), otherwise the current water depth is zeroed as 0 m.
+If flownexus does not know object 42769, the form shows a hint to mount
+<code class="docutils literal notranslate"><span class="pre">lwm2m-models/</span></code> and set <code class="docutils literal notranslate"><span class="pre">FLOWNEXUS_LWM2M_MODELS_DIR</span></code>.</p>
 </section>
 <section id="permissions">
 <h2>Permissions<a class="headerlink" href="#permissions" title="Link to this heading">#</a></h2>

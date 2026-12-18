@@ -11,8 +11,15 @@ Firmware
       Kconfig options, shell commands, build and test on native_sim.
 
 The firmware in ``firmware/`` is a Zephyr Lightweight M2M (LwM2M) 1.1 client
-for ``native_sim/native/64``. It reads two ST LPS28DFW pressure sensors on the
-I2C emulator bus and reports their values to flownexus.
+for these boards:
+
+- **``native_sim/native/64``:** Reads two emulated ST LPS28DFW pressure
+  sensors on the I2C emulator bus.
+- **``thingy91/nrf9160/ns``:** Reads an external LPS28DFW (water) and the
+  on-board BME680 (air) and connects over LTE-M, see
+  :ref:`firmware-thingy91`.
+
+On both boards, the firmware reports the values to flownexus.
 
 LwM2M Objects
 -------------
@@ -27,8 +34,17 @@ LwM2M Objects
      - Device object. Manufacturer ``flownexus``, model
        ``waterlevel-monitor``, firmware version from
        ``CONFIG_LWM2M_APP_FIRMWARE_VERSION``, internal battery as power
-       source and battery level in percent (``3/0/9``). Reboot (``3/0/4``)
-       and factory reset (``3/0/5``) only write a log message.
+       source, battery voltage in mV (``3/0/7``) and level in percent
+       (``3/0/9``). On the Thingy:91, the serial number (``3/0/2``) is
+       the IMEI and the current time (``3/0/13``) comes from the network
+       time of the modem. Reboot (``3/0/4``) resets the device after 2 s.
+       Factory reset (``3/0/5``) deletes the stored object 42769 values
+       and then resets the device.
+   * - ``4/0``
+     - Connectivity monitoring (Thingy:91 only), filled by the NCS
+       ``lwm2m_client_utils`` library: radio signal strength
+       (``4/0/2``), cell ID (``4/0/8``), IP address, APN and other
+       radio values.
    * - ``3323/0``
      - Water pressure at the tank bottom, kPa, application type ``water``,
        range 26 to 406 kPa.
@@ -37,17 +53,171 @@ LwM2M Objects
        126 kPa.
    * - ``3303/0``
      - Water temperature from the water sensor, Celsius, range −40 to 85 °C.
+   * - ``3303/1``
+     - Air temperature from the air sensor, Celsius, range −40 to 85 °C.
+   * - ``3304/0``
+     - Air humidity from the BME680, %RH, range 0 to 100 (Thingy:91 only).
    * - ``42769/0``
      - Waterlevel Sampler Config (custom object, single instance).
 
 The sensor ranges follow the LPS28DFW full-scale modes in
 ``boards/native_sim_native_64.overlay``: 4060 hPa for the water sensor
-(``lps28dfw@5c``) and 1260 hPa for the air sensor (``lps28dfw@5d``).
+(``lps28dfw@5c``) and 1260 hPa for the air sensor (``lps28dfw@5d``). On the
+Thingy:91, ``boards/thingy91_nrf9160_ns.overlay`` uses the 4060 hPa mode for
+the water sensor and the BME680 as air sensor.
 
-The device reads both sensors at each sampling interval and updates the three
-``5700`` resources. At each report interval it sends these three resources
-and the battery level (``3/0/9``) with the LwM2M Send operation, but only
-while it is registered.
+The device reads the sensors at each sampling interval and updates the
+resources. At each report interval, and only while it is registered, it sends
+these resources with the LwM2M Send operation:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 20 50
+
+   * - Resource
+     - Boards
+     - Value
+   * - ``3323/0/5700``, ``3323/1/5700``
+     - all
+     - Water and air pressure, kPa.
+   * - ``3303/0/5700``, ``3303/1/5700``
+     - all
+     - Water and air temperature, °C.
+   * - ``3/0/9``
+     - all
+     - Battery level, %.
+   * - ``3304/0/5700``
+     - Thingy:91
+     - Air humidity, %RH.
+   * - ``3/0/7/0``
+     - Thingy:91
+     - Battery voltage, mV.
+   * - ``4/0/2``, ``4/0/8``
+     - Thingy:91
+     - Radio signal strength (dBm) and cell ID.
+
+After each registration and each write to object 42769, the device also sends
+``42769/0/0``, ``42769/0/1`` and ``42769/0/2``.
+
+Architecture
+............
+
+The application uses two active objects. Each is a thread that waits on a
+zbus message subscriber and owns its state, so the objects share no
+variables:
+
+- **Sensors (``src/sensors.c``):** Reads both sensors at the sampling
+  interval and publishes each sample on ``sample_chan``.
+- **LwM2M (``src/lwm2m_client.c``):** Owns the registration client,
+  writes the samples to the IPSO objects and sends them at the report
+  interval.
+
+``src/channels.c`` defines the zbus channels:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 30 52
+
+   * - Channel
+     - Publisher
+     - Content
+   * - ``sample_chan``
+     - Sensors
+     - Last sample: pressures and temperatures of both sensors.
+   * - ``cfg_chan``
+     - Object 42769
+     - Sampling interval, report interval, pressure offset.
+   * - ``net_chan``
+     - ``src/network.c``
+     - L4 connectivity from the connection manager.
+   * - ``reg_chan``
+     - Registration client callback
+     - Registration state.
+   * - ``cmd_chan``
+     - Shell
+     - ``waterlevel send`` request.
+
+A shorter interval in object 42769 takes effect immediately. A longer
+interval takes effect after the next sample or report.
+
+Sampling
+........
+
+For each sample, the sensors active object reads each sensor several times
+and uses the median:
+
+- **Water sensor (LPS28DFW):** The devicetree sets the sensor to power-down
+  and 64× hardware averaging. For each sample, the firmware sets the output
+  data rate to ``CONFIG_WATERLEVEL_BURST_HZ`` (25 Hz), reads
+  ``CONFIG_WATERLEVEL_WATER_OVERSAMPLES`` (10) values in approximately
+  0.5 s and sets the sensor back to power-down.
+- **Air sensor:** ``CONFIG_WATERLEVEL_AIR_OVERSAMPLES`` (5) readings. The
+  BME680 has no runtime data rate, so each reading is a forced measurement
+  with the oversampling of the driver Kconfig options.
+
+A sample is valid if more than half of the readings succeed. The sensor
+nodes have ``zephyr,deferred-init``. If a sensor is not available at boot,
+the sensors active object tries to initialise it again every 10 s, and the
+other parts of the application continue to operate.
+
+Persistence
+...........
+
+The device stores the object 42769 values with the Zephyr settings subsystem
+on NVS (key ``wl/cfg``) and loads them at boot. On the Thingy:91, the
+partition manager adds the ``settings_storage`` partition. On native_sim,
+the flash simulator keeps the values in ``flash.bin`` in the working
+directory. The device ignores stored values outside the valid range.
+
+.. _firmware-recovery:
+
+Watchdogs and Recovery
+......................
+
+A device in the field must recover without physical access. These mechanisms
+are implemented:
+
+- **Task watchdog:** Each active object has a task watchdog channel with a
+  timeout of ``CONFIG_WATERLEVEL_WDT_TIMEOUT_MS`` (180 s) and feeds it at
+  least every 60 s. On the Thingy:91, the nRF9160 hardware watchdog is the
+  fallback of the task watchdog.
+- **Delivery watchdog:** A task watchdog channel that only an acknowledged
+  LwM2M Send feeds. If the device delivers no data for
+  ``CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H`` (24 h), it resets. The reset
+  clears a stuck modem, network stack or registration state.
+
+No configuration value can disable a watchdog, and the device rejects
+interval values outside 1 to 86400 s, so a remote write cannot stop the
+recovery.
+
+For long LTE or server outages (hours to days), the LwM2M active object uses
+this strategy:
+
+#. A network connect attempt ends after
+   ``CONFIG_WATERLEVEL_NET_CONNECT_TIMEOUT_S`` (600 s). The connection
+   manager then takes the interface down, so the modem is offline.
+#. The registration client stops after its own retries and reports a network
+   error.
+#. After a failed network connect or a network error, the device stops the
+   registration client, takes the network down and tries again after a
+   back-off. The back-off starts at ``CONFIG_WATERLEVEL_BACKOFF_MIN_S``
+   (60 s) and doubles after each failure up to
+   ``CONFIG_WATERLEVEL_BACKOFF_MAX_S`` (24 h). A registration sets it back
+   to the minimum.
+#. The device counts boots without an acknowledged Send (settings key
+   ``wlrec/boots``). From the third such boot, the back-off starts at the
+   maximum, so the device makes one attempt at boot and then one attempt each
+   24 h. An acknowledged Send sets the counter to 0.
+#. The delivery watchdog resets the device after 24 h without delivered data.
+
+The device continues to sample during an outage. These items are planned:
+
+- A RAM buffer of at most 10 KB keeps the samples of an outage and the
+  device sends them with time stamps after the next registration.
+- With firmware updates, MCUboot boots a new image in test mode. The device
+  confirms the image only after the first acknowledged Send. A reset by a
+  watchdog before the confirmation makes MCUboot revert to the previous
+  image.
 
 Object 42769 Resources
 ......................
@@ -87,12 +257,10 @@ implements it in the firmware.
      - Calibration offset that the device adds to the water pressure
        (``3323/0``) before it reports the value. Default 0.
 
-The device rejects values outside 1..86400 s for resources 0 and 1. After a
-write to object 42769, the device restarts the sampling and report timers with
-the new values. It sends the three resources of object 42769 after each
-registration and after each write, so the server shows the values that the
-device uses. The values are not persistent, so a reboot sets them back to the
-Kconfig defaults.
+The device rejects values outside 1..86400 s for resources 0 and 1. It sends
+the three resources of object 42769 after each registration and after each
+write, so the server shows the values that the device uses. The values are
+persistent (see Persistence above).
 
 .. _object-id-note:
 
@@ -129,18 +297,59 @@ Kconfig Options
    * - ``CONFIG_LWM2M_APP_AUTOSTART``
      - ``y``
      - Start the registration at boot.
+   * - ``CONFIG_LWM2M_APP_WAIT_FOR_NETWORK``
+     - ``y`` with ``CONFIG_NRF_MODEM_LIB``
+     - Start the autostart registration only after the connection manager
+       reports the network as connected.
    * - ``CONFIG_LWM2M_APP_FIRMWARE_VERSION``
      - ``v1.0.0``
      - Value of ``3/0/3``.
    * - ``CONFIG_WATERLEVEL_SAMPLING_INTERVAL``
-     - ``10``
+     - ``60``
      - Default of ``42769/0/0`` in seconds, range 1 to 86400.
    * - ``CONFIG_WATERLEVEL_REPORT_INTERVAL``
-     - ``30``
+     - ``900``
      - Default of ``42769/0/1`` in seconds, range 1 to 86400.
+   * - ``CONFIG_WATERLEVEL_WATER_OVERSAMPLES``
+     - ``10``
+     - Readings of the water sensor per sample.
+   * - ``CONFIG_WATERLEVEL_AIR_OVERSAMPLES``
+     - ``5``
+     - Readings of the air sensor per sample.
+   * - ``CONFIG_WATERLEVEL_BURST_HZ``
+     - ``25``
+     - Output data rate during a burst of readings.
+   * - ``CONFIG_WATERLEVEL_WDT_TIMEOUT_MS``
+     - ``180000``
+     - Task watchdog timeout of each active object.
+   * - ``CONFIG_LWM2M_APP_ID_FROM_IMEI``
+     - ``y`` with ``CONFIG_NRF_MODEM_LIB``
+     - Endpoint ``urn:imei:<IMEI>`` and serial number ``3/0/2`` from
+       the modem.
+   * - ``CONFIG_WATERLEVEL_NET_CONNECT_TIMEOUT_S``
+     - ``600``
+     - End of a network connect attempt.
+   * - ``CONFIG_WATERLEVEL_BACKOFF_MIN_S``
+     - ``60``
+     - First retry delay after a failed connection.
+   * - ``CONFIG_WATERLEVEL_BACKOFF_MAX_S``
+     - ``86400``
+     - Maximum retry delay.
+   * - ``CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H``
+     - ``24``
+     - Reset after this time without an acknowledged Send, range 1 to
+       720 h.
+   * - ``CONFIG_WATERLEVEL_SIM``
+     - ``y`` with ``CONFIG_EMUL``
+     - Simulation profile (``src/sim.c``) and the simulation shell
+       commands.
    * - ``CONFIG_WATERLEVEL_SIM_TICK_MS``
      - ``1000``
      - Update period of the automatic simulation profile in milliseconds.
+
+``boards/native_sim_native_64.conf`` sets the sampling interval to 10 s and the
+report interval to 30 s for local simulation. Hardware builds use the Kconfig
+defaults (60 s and 900 s).
 
 ``boards/native_sim_native_64.conf`` enables the native simulator offloaded
 sockets (NSOS), so the client uses host sockets and needs no TAP interface or
@@ -150,7 +359,8 @@ Shell Commands
 --------------
 
 The ``waterlevel`` command controls the app. The Zephyr ``lwm2m`` shell is
-also enabled.
+also enabled. The commands ``auto``, ``set-pressure``, ``set-depth`` and
+``set-battery`` are available only with ``CONFIG_WATERLEVEL_SIM``.
 
 .. list-table::
    :header-rows: 1
@@ -172,11 +382,11 @@ also enabled.
    * - ``waterlevel set-battery <percent>``
      - Set the battery level (``3/0/9``), 0 to 100 %. Sets auto mode to off.
    * - ``waterlevel status``
-     - Show the simulation values, the last sample and the values of object
-       42769.
+     - Show the simulation values, the last sample, the values of object
+       42769 and the registration state.
    * - ``waterlevel send``
-     - Send the three sensor values and the battery level now. Fails if the
-       client is not registered.
+     - Send the report resources now. Fails if the client is not
+       registered.
 
 Example: set a fixed depth and a sampling interval of 2 s.
 
@@ -185,6 +395,61 @@ Example: set a fixed depth and a sampling interval of 2 s.
    uart:~$ waterlevel set-depth 2.5
    uart:~$ lwm2m write /42769/0/0 -u32 2
    uart:~$ waterlevel status
+
+.. _firmware-thingy91:
+
+Thingy:91
+---------
+
+``boards/thingy91_nrf9160_ns.conf`` configures the board:
+
+- **Network:** LTE-M only, sockets offloaded to the nRF9160 modem. Tested with
+  modem firmware 1.3.6 and a 1NCE SIM card.
+- **Server:** ``coap://dashboard.flownexus.org:5683``, endpoint
+  ``urn:imei:<IMEI>`` (``CONFIG_LWM2M_APP_ID_FROM_IMEI``). If the
+  modem cannot read the IMEI, the endpoint is ``waterlevel-thingy91``.
+- **Logs and shell:** UART0 at 115200 baud, on the first USB serial port of
+  the Thingy:91 (for example ``/dev/ttyACM0``). The log also goes to RTT.
+- **Modem shell:** ``at <command>`` sends an AT command to the modem, for
+  example ``at AT+CEREG?``. ``at events_enable`` prints the modem
+  notifications.
+
+- **Battery:** The board initialises the ADP5360 fuel gauge. The firmware
+  reads the level and voltage with the NCS ``adp536x`` library at each
+  sample.
+- **Device time:** The NCS ``date_time`` library gets the network time
+  from the modem after the LTE attach.
+- **Watchdog:** The nRF9160 hardware watchdog (``wdt0``, alias
+  ``watchdog0``) is the fallback of the task watchdog.
+
+The NCS connectivity monitoring code also tries to write the modem firmware
+version to ``3/0/3``. The application keeps its own version there, so the
+log shows ``res instance data pointer is read-only [3/0/3/0]`` once after
+the LTE attach.
+
+Build the firmware:
+
+.. code-block:: console
+
+   host:~/workspace$ west build -p -b thingy91/nrf9160/ns -d build-thingy91 waterlevel_monitor/firmware
+
+The build contains MCUboot (``mcuboot/zephyr/zephyr.hex``) and the signed
+application with TF-M (``firmware/zephyr/zephyr.signed.hex``). Flash them
+with probe-rs through an external SWD probe, for example the debug output of a
+Nordic development kit, connected to the SWD connector of the Thingy:91. Set
+the switch SW2 of the Thingy:91 to nRF91. The first flash erases the factory
+bootloader:
+
+.. code-block:: console
+
+   host:~/workspace$ probe-rs erase --chip nRF9160_xxAA
+   host:~/workspace$ probe-rs download --chip nRF9160_xxAA --binary-format hex build-thingy91/mcuboot/zephyr/zephyr.hex
+   host:~/workspace$ probe-rs download --chip nRF9160_xxAA --binary-format hex build-thingy91/firmware/zephyr/zephyr.signed.hex
+   host:~/workspace$ probe-rs reset --chip nRF9160_xxAA
+
+For later updates, flash only the signed application. probe-rs cannot detect
+the nRF9160 automatically, so each command needs ``--chip``. If SWD reads
+fail with parity errors, lower the speed with ``--speed 1000``.
 
 Emulator
 --------
@@ -212,8 +477,9 @@ The simulated water pressure is the air pressure plus the depth times
 Build, Run and Test
 -------------------
 
-The repository is a west manifest repository. It imports Zephyr ``main`` and
-only the modules that the firmware needs. Set up a workspace:
+The repository is a west manifest repository. It imports the nRF Connect SDK
+(NCS) v3.4.3 and only the modules that the firmware needs. Set up a
+workspace:
 
 .. code-block:: console
 
@@ -221,13 +487,21 @@ only the modules that the firmware needs. Set up a workspace:
    host:~/workspace$ git clone https://github.com/flownexus-lwm2m/waterlevel_monitor
    host:~/workspace$ west init -l waterlevel_monitor
    host:~/workspace$ west update
+   host:~/workspace$ west patch apply
+
+``west patch apply`` applies the patches in ``zephyr/patches.yml`` to
+the workspace. The patch for the ``lps2xdf`` driver is a backport of
+upstream Zephyr commit ``c80298d51a8``. Without it, the driver reports
+only half of the fractional part in the 4060 hPa mode, so the water pressure
+is up to 0.5 kPa too low. Run ``west patch apply`` again after each
+``west update``.
 
 Build and start the client:
 
 .. code-block:: console
 
    host:~/workspace$ west build -p -b native_sim/native/64 waterlevel_monitor/firmware
-   host:~/workspace$ build/zephyr/zephyr.exe
+   host:~/workspace$ build/firmware/zephyr/zephyr.exe
 
 With autostart, the client registers at ``coap://127.0.0.1:5683`` as
 ``waterlevel-monitor``. The shell UART uses a pseudoterminal, and the boot log

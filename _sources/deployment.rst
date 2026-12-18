@@ -49,9 +49,10 @@ workspace:
    host:~/workspace$ west build -p -b native_sim/native/64 waterlevel_monitor/firmware
    host:~/workspace$ build/zephyr/zephyr.exe
 
-The device registers at Leshan and shows on the tank overview as an
-unassigned pressure device. Select **Add as tank** to create a tank for it.
-See :ref:`firmware` for the workspace setup and the shell commands.
+The device registers at Leshan and shows under **Manage tanks**
+(``/apps/waterlevel/tanks/``) as an unassigned pressure device. Select
+**Add as tank** to create a tank for it. See :ref:`firmware` for the workspace
+setup and the shell commands.
 
 Tests
 -----
