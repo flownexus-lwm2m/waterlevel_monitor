@@ -20,13 +20,6 @@
 /* Water density 1000 kg/m^3 times standard gravity, in kPa per metre */
 #define WATER_KPA_PER_M (1000.0 * 9.80665 / 1000.0)
 
-struct sample {
-	double water_kpa;
-	double air_kpa;
-	double water_c;
-	bool valid;
-};
-
 struct sim_state {
 	bool auto_mode;
 	double water_kpa;
@@ -37,19 +30,23 @@ struct sim_state {
 };
 
 int device_obj_init(void);
-int device_set_battery(uint8_t percent);
-int app_lwm2m_start(const char *endpoint);
+int device_set_battery(uint8_t percent, int millivolts);
+int device_set_serial(const char *serial);
 
-uint32_t sampler_cfg_sampling_interval(void);
-uint32_t sampler_cfg_report_interval(void);
-double sampler_cfg_pressure_offset(void);
+int network_init(void);
+int network_connect(void);
+int network_disconnect(void);
 
-int sensors_init(void);
-void sensors_config_changed(void);
-void sensors_set_registered(bool registered);
-int sensors_report_now(void);
-void sensors_report_config(void);
-void sensors_last(struct sample *out);
+uint32_t recovery_boot(void);
+void recovery_delivered(void);
+
+int sampler_cfg_reset(void);
+int watchdog_init(void);
+
+void sensors_start(void);
+
+int lwm2m_client_init(uint32_t boots_without_delivery);
+int lwm2m_client_start(const char *endpoint);
 
 int sim_init(void);
 void sim_set_auto(bool enabled);

@@ -63,7 +63,7 @@ static void apply(void)
 {
 	lps28dfw_emul_set(water_emul, state.water_kpa, state.water_c);
 	lps28dfw_emul_set(air_emul, state.air_kpa, state.air_c);
-	device_set_battery(state.battery);
+	device_set_battery(state.battery, -1);
 }
 
 static void update_profile(void)

@@ -8,8 +8,10 @@
 
 #include <string.h>
 
+#include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/net/lwm2m.h>
+#include <zephyr/sys/reboot.h>
 
 #include "app.h"
 
@@ -27,15 +29,34 @@ static uint8_t battery_level = 100;
 static char utc_offset[16] = "+00:00";
 static const char firmware_ver[] = CONFIG_LWM2M_APP_FIRMWARE_VERSION;
 
+/* Delay so that the engine can acknowledge the Execute before the reset */
+#define REBOOT_DELAY K_SECONDS(2)
+
+static void reboot_work_fn(struct k_work *work)
+{
+	sys_reboot(SYS_REBOOT_COLD);
+}
+
+static K_WORK_DELAYABLE_DEFINE(reboot_work, reboot_work_fn);
+
 static int reboot_cb(uint16_t obj_inst_id, uint8_t *args, uint16_t args_len)
 {
-	LOG_INF("execute 3/0/4 (reboot)");
+	LOG_INF("Reboot requested (3/0/4)");
+	k_work_schedule(&reboot_work, REBOOT_DELAY);
 	return 0;
 }
 
 static int factory_default_cb(uint16_t obj_inst_id, uint8_t *args, uint16_t args_len)
 {
-	LOG_INF("execute 3/0/5 (factory default)");
+	int ret;
+
+	LOG_INF("Factory reset requested (3/0/5)");
+	ret = sampler_cfg_reset();
+	if (ret < 0) {
+		LOG_ERR("Config reset failed (%d)", ret);
+		return ret;
+	}
+	k_work_schedule(&reboot_work, REBOOT_DELAY);
 	return 0;
 }
 
@@ -44,9 +65,21 @@ static void set_ro_string(const struct lwm2m_obj_path *path, const char *value, 
 	lwm2m_set_res_buf(path, (void *)value, len, len, LWM2M_RES_DATA_FLAG_RO);
 }
 
-int device_set_battery(uint8_t percent)
+int device_set_battery(uint8_t percent, int millivolts)
 {
+	if (millivolts >= 0) {
+		lwm2m_set_s32(&LWM2M_OBJ(3, 0, 7, 0), millivolts);
+	}
 	return lwm2m_set_u8(&LWM2M_OBJ(3, 0, 9), percent);
+}
+
+int device_set_serial(const char *serial)
+{
+	static char buf[24];
+
+	strncpy(buf, serial, sizeof(buf) - 1);
+	set_ro_string(&LWM2M_OBJ(3, 0, 2), buf, strlen(buf) + 1);
+	return 0;
 }
 
 int device_obj_init(void)

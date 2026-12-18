@@ -13,16 +13,18 @@
 	water_sensor: lps28dfw@5c {
 		compatible = "st,lps28dfw";
 		reg = <0x5c>;
-		odr = <LPS2xDF_DT_ODR_1HZ>;
-		avg = <LPS2xDF_DT_AVG_16_SAMPLES>;
+		odr = <LPS2xDF_DT_ODR_POWER_DOWN>;
+		avg = <LPS2xDF_DT_AVG_64_SAMPLES>;
+		zephyr,deferred-init;
 		fs = <LPS28DFW_DT_FS_MODE_2_4060>;
 	};
 
 	air_sensor: lps28dfw@5d {
 		compatible = "st,lps28dfw";
 		reg = <0x5d>;
-		odr = <LPS2xDF_DT_ODR_1HZ>;
-		avg = <LPS2xDF_DT_AVG_16_SAMPLES>;
+		odr = <LPS2xDF_DT_ODR_POWER_DOWN>;
+		avg = <LPS2xDF_DT_AVG_64_SAMPLES>;
+		zephyr,deferred-init;
 		fs = <LPS28DFW_DT_FS_MODE_1_1260>;
 	};
 };

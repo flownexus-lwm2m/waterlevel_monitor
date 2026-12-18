@@ -24,22 +24,105 @@ config LWM2M_APP_AUTOSTART
 	  Register with CONFIG_LWM2M_APP_ID at boot. When disabled, start the
 	  client with "waterlevel start [endpoint [server-uri]]".
 
+config LWM2M_APP_WAIT_FOR_NETWORK
+	bool "Wait for L4 connectivity before autostart"
+	default y if NRF_MODEM_LIB
+	depends on LWM2M_APP_AUTOSTART
+	help
+	  Start the RD client only after the connection manager reports the
+	  network as connected, so DNS lookups do not fail during LTE attach.
+
+config LWM2M_APP_ID_FROM_IMEI
+	bool "Use urn:imei:<IMEI> as endpoint name"
+	default y
+	depends on NRF_MODEM_LIB
+	select MODEM_INFO
+	help
+	  Also sets the serial number (3/0/2) to the IMEI. Falls back to
+	  CONFIG_LWM2M_APP_ID if the IMEI cannot be read.
+
 config LWM2M_APP_FIRMWARE_VERSION
 	string "Reported LwM2M Firmware Version (3/0/3)"
 	default "v1.0.0"
 
 config WATERLEVEL_SAMPLING_INTERVAL
 	int "Default sampling interval in seconds (42769/0/0)"
-	default 10
+	default 60
 	range 1 86400
 
 config WATERLEVEL_REPORT_INTERVAL
 	int "Default report interval in seconds (42769/0/1)"
-	default 30
+	default 900
 	range 1 86400
+
+config WATERLEVEL_WATER_OVERSAMPLES
+	int "Readings of the water sensor per sample"
+	default 10
+	range 1 255
+	help
+	  The sample is the median of these readings.
+
+config WATERLEVEL_AIR_OVERSAMPLES
+	int "Readings of the air sensor per sample"
+	default 5
+	range 1 255
+	help
+	  The sample is the median of these readings.
+
+config WATERLEVEL_BURST_HZ
+	int "Output data rate during a burst of readings"
+	default 25
+	help
+	  Sensors that support SENSOR_ATTR_SAMPLING_FREQUENCY run at this rate
+	  during a burst and are powered down between samples.
+
+config WATERLEVEL_NET_CONNECT_TIMEOUT_S
+	int "Give up a network connect attempt after this many seconds"
+	default 600
+	help
+	  After the timeout, the connection manager takes the interface down
+	  (modem offline) and the LwM2M active object retries after its
+	  back-off.
+
+config WATERLEVEL_BACKOFF_MIN_S
+	int "First retry delay after a failed connection in seconds"
+	default 60
+
+config WATERLEVEL_BACKOFF_MAX_S
+	int "Maximum retry delay after failed connections in seconds"
+	default 86400
+	help
+	  The delay doubles after each failed attempt up to this value. From
+	  the third boot without delivered data, the device retries only at
+	  this interval.
+
+config WATERLEVEL_DELIVERY_TIMEOUT_H
+	int "Reset after this many hours without a delivered Send"
+	default 24
+	range 1 720
+	help
+	  A task watchdog channel that only an acknowledged LwM2M Send feeds.
+	  When it expires, the device reboots, so a stuck modem, network
+	  stack or registration state gets a fresh start.
+
+config WATERLEVEL_WDT_TIMEOUT_MS
+	int "Task watchdog timeout of each active object in milliseconds"
+	default 180000
+	help
+	  Each active object wakes at least every third of this timeout to
+	  feed its task watchdog channel.
+
+config WATERLEVEL_SIM
+	bool "Simulated sensor profile"
+	default y
+	depends on EMUL
+	help
+	  Drive the LPS28DFW emulators with a tide-like profile and add the
+	  "waterlevel" simulation shell commands.
 
 config WATERLEVEL_SIM_TICK_MS
 	int "Simulation update period in milliseconds"
+	depends on WATERLEVEL_SIM
 	default 1000
 	help
 	  Period at which the automatic profile updates the LPS28DFW

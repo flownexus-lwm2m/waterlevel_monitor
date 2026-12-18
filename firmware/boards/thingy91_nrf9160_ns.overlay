@@ -1,0 +1,34 @@
+/*
+ * Copyright (c) 2026 Jonas Remmert
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * External LPS28DFW (waterproof housing, 4060 hPa range) on the sensor bus
+ * (i2c2, SDA P0.11, SCL P0.12). The on-board BME680 measures ambient pressure.
+ */
+
+#include <zephyr/dt-bindings/sensor/lps2xdf.h>
+
+/* 100 kHz: the LPS28DFW sits at the end of a long cable */
+&i2c2 {
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+
+	water_sensor: lps28dfw@5c {
+		compatible = "st,lps28dfw";
+		reg = <0x5c>;
+		odr = <LPS2xDF_DT_ODR_POWER_DOWN>;
+		avg = <LPS2xDF_DT_AVG_64_SAMPLES>;
+		zephyr,deferred-init;
+		fs = <LPS28DFW_DT_FS_MODE_2_4060>;
+	};
+};
+
+/ {
+	aliases {
+		watchdog0 = &wdt0;
+	};
+};
+
+air_sensor: &bme680 {
+	zephyr,deferred-init;
+};

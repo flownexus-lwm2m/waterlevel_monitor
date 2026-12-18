@@ -10,12 +10,14 @@
 
 #include <zephyr/logging/log.h>
 #include <zephyr/net/lwm2m.h>
+#include <zephyr/settings/settings.h>
 
 #include "lwm2m_engine.h"
 #include "lwm2m_object.h"
 #include "lwm2m_registry.h"
 
 #include "app.h"
+#include "channels.h"
 
 LOG_MODULE_REGISTER(app_sampler_cfg, LOG_LEVEL_INF);
 
@@ -28,6 +30,16 @@ static uint32_t sampling_interval = CONFIG_WATERLEVEL_SAMPLING_INTERVAL;
 static uint32_t report_interval = CONFIG_WATERLEVEL_REPORT_INTERVAL;
 static double pressure_offset;
 
+#define SETTINGS_SUBTREE "wl"
+#define SETTINGS_NAME "cfg"
+#define SETTINGS_KEY SETTINGS_SUBTREE "/" SETTINGS_NAME
+
+struct cfg_record {
+	uint32_t sampling_s;
+	uint32_t report_s;
+	double offset_pa;
+};
+
 static struct lwm2m_engine_obj cfg_obj;
 static struct lwm2m_engine_obj_field fields[] = {
 	OBJ_FIELD_DATA(WATERLEVEL_CFG_SAMPLING_INTERVAL_RID, RW, U32),
@@ -38,21 +50,6 @@ static struct lwm2m_engine_obj_field fields[] = {
 static struct lwm2m_engine_obj_inst inst;
 static struct lwm2m_engine_res res[NUMBER_OF_OBJ_FIELDS];
 static struct lwm2m_engine_res_inst res_inst[RESOURCE_INSTANCE_COUNT];
-
-uint32_t sampler_cfg_sampling_interval(void)
-{
-	return sampling_interval;
-}
-
-uint32_t sampler_cfg_report_interval(void)
-{
-	return report_interval;
-}
-
-double sampler_cfg_pressure_offset(void)
-{
-	return pressure_offset;
-}
 
 static int interval_validate_cb(uint16_t obj_inst_id, uint16_t res_id, uint16_t res_inst_id,
 				uint8_t *data, uint16_t data_len, bool last_block,
@@ -70,14 +67,77 @@ static int interval_validate_cb(uint16_t obj_inst_id, uint16_t res_id, uint16_t 
 	return 0;
 }
 
+static int publish_cfg(void)
+{
+	struct cfg_msg msg = {
+		.sampling_s = sampling_interval,
+		.report_s = report_interval,
+		.offset_pa = pressure_offset,
+	};
+
+	LOG_INF("Config: sampling %u s, report %u s, pressure offset %.1f Pa", msg.sampling_s,
+		msg.report_s, msg.offset_pa);
+	return zbus_chan_pub(&cfg_chan, &msg, K_MSEC(100));
+}
+
+static int cfg_settings_set(const char *name, size_t len, settings_read_cb read_cb,
+			    void *cb_arg)
+{
+	struct cfg_record rec;
+	ssize_t n;
+
+	if (strcmp(name, SETTINGS_NAME) != 0) {
+		return 0;
+	}
+	if (len != sizeof(rec)) {
+		LOG_WRN("Ignoring stored config of size %zu", len);
+		return 0;
+	}
+
+	n = read_cb(cb_arg, &rec, sizeof(rec));
+	if (n < 0) {
+		return n;
+	}
+	if (rec.sampling_s == 0U || rec.sampling_s > WATERLEVEL_CFG_INTERVAL_MAX ||
+	    rec.report_s == 0U || rec.report_s > WATERLEVEL_CFG_INTERVAL_MAX) {
+		LOG_WRN("Ignoring invalid stored config");
+		return 0;
+	}
+
+	sampling_interval = rec.sampling_s;
+	report_interval = rec.report_s;
+	pressure_offset = rec.offset_pa;
+	return 0;
+}
+
+static int cfg_settings_commit(void)
+{
+	return publish_cfg();
+}
+
+SETTINGS_STATIC_HANDLER_DEFINE(waterlevel_cfg, SETTINGS_SUBTREE, NULL, cfg_settings_set,
+			       cfg_settings_commit, NULL);
+
+int sampler_cfg_reset(void)
+{
+	return settings_delete(SETTINGS_KEY);
+}
+
 static int cfg_post_write_cb(uint16_t obj_inst_id, uint16_t res_id, uint16_t res_inst_id,
 			     uint8_t *data, uint16_t data_len, bool last_block, size_t total_size,
 			     size_t offset)
 {
-	LOG_INF("Config: sampling %u s, report %u s, pressure offset %.1f Pa",
-		sampling_interval, report_interval, pressure_offset);
-	sensors_config_changed();
-	return 0;
+	struct cfg_record rec = {
+		.sampling_s = sampling_interval,
+		.report_s = report_interval,
+		.offset_pa = pressure_offset,
+	};
+	int ret = settings_save_one(SETTINGS_KEY, &rec, sizeof(rec));
+
+	if (ret < 0) {
+		LOG_ERR("Config save failed (%d)", ret);
+	}
+	return publish_cfg();
 }
 
 static struct lwm2m_engine_obj_inst *cfg_create(uint16_t obj_inst_id)

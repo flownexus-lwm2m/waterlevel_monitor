@@ -24,3 +24,20 @@ tests:
     extra_configs:
       - CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y
       - CONFIG_LWM2M_APP_AUTOSTART=n
+  waterlevel.client.outage:
+    harness: console
+    extra_configs:
+      - CONFIG_LWM2M_APP_SERVER="coap://127.0.0.1:9"
+      - CONFIG_LWM2M_RD_CLIENT_MAX_RETRIES=1
+      - CONFIG_COAP_INIT_ACK_TIMEOUT_MS=1000
+      - CONFIG_COAP_MAX_RETRANSMIT=1
+      - CONFIG_WATERLEVEL_BACKOFF_MIN_S=5
+      - CONFIG_WATERLEVEL_BACKOFF_MAX_S=10
+    harness_config:
+      type: multi_line
+      ordered: true
+      regex:
+        - "Server not reachable, next attempt in 5 s"
+        - "Retrying connection"
+        - "Server not reachable, next attempt in 10 s"
+        - "Server not reachable, next attempt in 10 s"
