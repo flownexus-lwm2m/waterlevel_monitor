@@ -10,16 +10,16 @@ jobs:
 
     - name: Checkout
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
-    - name: Install Packages
+    - name: Install Sphinx
       run: |
-        sudo apt-get update
-        sudo apt-get install plantuml tox python3-pip -y
+        python3 -m venv .venv
+        .venv/bin/pip install -r doc/requirements.txt
 
-    - name: Build static site with Tox
-      run: |
-        cd doc
-        tox -e py3-html
+    - name: Build documentation
+      run: .venv/bin/sphinx-build -E -W --keep-going -b html doc/source doc/build/html
 
     - name: Deploy Preview
       uses: peaceiris/actions-gh-pages@v4

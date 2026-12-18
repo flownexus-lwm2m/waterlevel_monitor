@@ -1,112 +1,63 @@
-# Configuration file for the Sphinx documentation builder.
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Jonas Remmert
 #
-# This file only contains a selection of the most common options. For a full
-# list see the documentation:
+# Configuration file for the Sphinx documentation builder.
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
-# -- Path setup --------------------------------------------------------------
+import subprocess
 
-# If extensions (or modules to document with autodoc) are in another directory,
-# add these directories to sys.path here. If the directory is relative to the
-# documentation root, use os.path.abspath to make it absolute, like shown here.
-#
-#import sys
-#sys.path.insert(0, os.path.abspath('../../src/'))
+project = "Waterlevel Monitor"
 
-import os
-import re
+try:
+    version = (
+        subprocess.check_output(["git", "describe", "--tags", "--dirty"], stderr=subprocess.DEVNULL)
+        .decode("utf-8")
+        .strip()
+    )
+except (subprocess.CalledProcessError, FileNotFoundError):
+    version = "unknown"
 
+release = version
 
-# -- Project information -----------------------------------------------------
-
-project = 'Waterlevel Monitor'
-author = 'Jonas Remmert'
-
-version = re.sub('', '', os.popen('git describe --tags').read().strip())
-
-# -- General configuration ---------------------------------------------------
-
-# Add any Sphinx extension module names here, as strings. They can be
-# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
-# ones.
 extensions = [
-    'sphinx.ext.autodoc',
-    'sphinxcontrib.plantuml'
+    "mgram.sphinx",
+    "sphinx_copybutton",
 ]
 
-html_css_files = [
-  'custom.css',
-]
+mgram_theme = "diagrams/theme.toml"
 
-# Add any paths that contain templates here, relative to this directory.
-templates_path = ['_templates']
 
-# List of patterns, relative to source directory, that match files and
-# directories to ignore when looking for source files.
-# This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = []
+def mgram_ref_resolver(app, fromdocname, ref):
+    docname, _, anchor = ref.partition("#")
+    if docname not in app.env.all_docs:
+        return None
+    uri = app.builder.get_relative_uri(fromdocname, docname)
+    return f"{uri}#{anchor}" if anchor else uri
 
-# -- Options for HTML output -------------------------------------------------
+copybutton_prompt_text = r"(?:host|uart):[^$]*\$ "
+copybutton_prompt_is_regexp = True
 
-# The theme to use for HTML and HTML Help pages.  See the documentation for
-# a list of builtin themes.
-html_theme = 'sphinx_book_theme'
+html_theme = "sphinx_book_theme"
+html_title = "Waterlevel Monitor"
+html_static_path = ["_static"]
+html_favicon = "_static/flownexus_favicon.svg"
+html_css_files = ["custom.css"]
+html_show_copyright = False
+html_show_sphinx = False
 
-html_static_path = ['_static']
-html_favicon = '_static/flownexus_favicon.svg'
 html_theme_options = {
-    'repository_url': 'https://github.com/jonas-rem/waterlevel_monitor',
-    'repository_branch': 'main',
-    'path_to_docs': 'doc/source/',
-    'use_repository_button': True,
-    'use_issues_button': True,
-    'use_edit_page_button': True,
-    'use_download_button': False,
-    'collapse_navbar': False,
-    'home_page_in_toc': False,
-    'navigation_with_keys': False,
-    'logo': {
-      "image_light": "_static/flownexus_logo_dark.svg",
-      "image_dark": "_static/flownexus_logo_light.svg",
-     }
+    "repository_url": "https://github.com/flownexus-lwm2m/waterlevel_monitor",
+    "repository_branch": "main",
+    "path_to_docs": "doc/source/",
+    "use_repository_button": True,
+    "use_issues_button": True,
+    "use_edit_page_button": True,
+    "use_download_button": False,
+    "navigation_with_keys": False,
+    "navbar_persistent": [],
+    "footer_content_items": [],
+    "logo": {
+        "image_light": "_static/flownexus_logo_dark.svg",
+        "image_dark": "_static/flownexus_logo_light.svg",
+    },
 }
-
-html_context = {
-    "display_github": True,
-    "github_user": "phytec",
-    "github_repo": "zephyr-ksp0704",
-    "github_version": "main",
-    "conf_py_path": "/source/",
-}
-
-# -- Options for PDF output -------------------------------------------------
-latex_elements = {
-    'fontpkg': '\\usepackage{lmodern}',
-    'papersize': 'a4paper',
-    'extraclassoptions': 'oneside',
-    'pointsize': '10pt',
-    'preamble': r'''
-        \usepackage{microtype}
-        \setcounter{tocdepth}{3}
-        \usepackage{tocbibind} % Needed to add LoT and LoF to the ToC
-
-    ''',
-    'tableofcontents': r'''
-        \tableofcontents
-        \clearpage
-        \listoftables
-        \clearpage
-        \listoffigures
-        \clearpage
-    '''
-}
-# Grouping the document tree into LaTeX files. List of tuples
-# (source start file, target name, title,
-#  author, documentclass [howto, manual, or own class]).
-latex_documents = [
-    ('documentation',
-     'waterlevel_monitor_'+version+'.tex',
-     u'Waterlevel Monitor',
-     author,
-     'manual'),
-]

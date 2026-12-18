@@ -1,0 +1,35 @@
+stack
+size medium
+# Waterlevel Monitor architecture stack: uplink telemetry flows bottom to top
+# along the highlighted left column; the middle column is the downlink path.
+
+layer : Web UI | browser {
+  group span=3 : Waterlevel App | /apps/waterlevel/ {
+    block highlight ref=server_app : Overview | fill level, live
+    block ref=server_app : Detail | ↓ 42769 writes | history
+    block ref=server_app : Manage | tank ↔ device
+  }
+  block shade : Fleet UI | /fleet/ | devices, FOTA | from flownexus
+}
+
+layer : flownexus | ↑ ORM queries {
+  block highlight ref=server_app : TimescaleDB | 3323, 3303, 3/0/9
+  block ref=server_app : Operation Queue | ↓ Celery, Leshan
+  block ref=server_app : Object Models | OMA + 42769
+}
+
+layer : Protocol Edge | ↑ JSON over HTTP {
+  block highlight span=2 : Leshan | LwM2M Server | CoAP / UDP :5683
+  block ref=deployment : nginx | TLS :443
+}
+
+layer shade : Device | ↑ LwM2M Send {
+  block highlight span=2 ref=firmware : Zephyr LwM2M Client | ↑ Send · ↓ Write | native_sim
+  block ref=hardware : 2× LPS28DFW | I2C emulator | Thingy:91 prototype
+}
+
+aside shade : Tooling {
+  block ref=firmware : Twister | firmware tests
+  block ref=server_app : pytest | app tests
+  block ref=deployment : Deployment | flownexus Ansible
+}
