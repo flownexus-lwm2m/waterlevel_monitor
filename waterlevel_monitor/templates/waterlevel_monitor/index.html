@@ -30,7 +30,7 @@
 {% empty_state "inbox" title text %}
 {% else %}
 <div class="wl-overview-grid">
-  {% for tank, trend, low_y in cards %}
+  {% for tank, trend, spark in cards %}
   <a class="card card-link wl-tank-card" href="{% url 'waterlevel:detail' tank.pk %}">
     <div class="card-body wl-overview">
       <div class="wl-overview-head">
@@ -43,20 +43,16 @@
           <div class="wl-overview-figures">
             <div class="wl-overview-fill">{% if tank.level %}{{ tank.level.fill_percent|floatformat:1 }} %{% else %}{% missing %}{% endif %}</div>
             {% if tank.level %}<div class="wl-overview-volume">{{ tank.level.volume_l|floatformat:0 }} l <span class="fnx-muted">/ {{ tank.config.capacity_l|floatformat:0 }} l · {{ tank.level.depth_m|floatformat:2 }} m</span></div>{% endif %}
-            <dl class="wl-overview-facts">
-              <div><dt>{% translate "Temperature" %}</dt><dd>{% if tank.temperature_c is not None %}{{ tank.temperature_c|floatformat:1 }} °C{% else %}{% missing %}{% endif %}</dd></div>
-              <div><dt>{% translate "Battery" %}</dt><dd>{% if tank.battery_percent is not None %}<span{% if tank.battery_low %} class="wl-battery-low"{% endif %}>{{ tank.battery_percent }} %{% if tank.battery_low %} ({% translate "low" context "battery" %}){% endif %}</span>{% else %}{% missing %}{% endif %}</dd></div>
-              <div><dt>{% translate "Updated" %}</dt><dd>{% if tank.updated_at %}{% ui_time tank.updated_at "recent" %}{% else %}{% missing %}{% endif %}</dd></div>
-            </dl>
           </div>
         </div>
+        <dl class="wl-overview-facts">
+          <div><dt>{% translate "Temperature" %}</dt><dd>{% if tank.temperature_c is not None %}{{ tank.temperature_c|floatformat:1 }} °C{% else %}{% missing %}{% endif %}</dd></div>
+          <div><dt>{% translate "Battery" %}</dt><dd>{% if tank.battery_percent is not None %}<span{% if tank.battery_low %} class="wl-battery-low"{% endif %}>{{ tank.battery_percent }} %{% if tank.battery_low %} ({% translate "low" context "battery" %}){% endif %}</span>{% else %}{% missing %}{% endif %}</dd></div>
+          <div><dt>{% translate "Updated" %}</dt><dd>{% if tank.updated_at %}{% ui_time tank.updated_at "recent" %}{% else %}{% missing %}{% endif %}</dd></div>
+        </dl>
         <figure class="wl-spark">
           {% if trend %}
-          <svg viewBox="{{ trend.viewbox }}" preserveAspectRatio="none" role="img" aria-label="{% blocktranslate with low=trend.minimum high=trend.maximum %}Fill level in the last 24 hours, from {{ low }} to {{ high }}{% endblocktranslate %}">
-            <polygon class="wl-spark-area" points="{{ trend.area }}"></polygon>
-            <line class="wl-spark-low" x1="0" x2="600" y1="{{ low_y }}" y2="{{ low_y }}"></line>
-            <polyline class="wl-spark-line" points="{{ trend.points }}"></polyline>
-          </svg>
+          {% chart spark "wl-spark-chart" %}
           <figcaption><span>{% translate "Last 24 hours" %}</span><span>{% translate "Min" %} {{ trend.minimum }} · {% translate "Max" %} {{ trend.maximum }}</span></figcaption>
           {% else %}<figcaption class="wl-spark-empty">{% translate "No values in the last 24 hours" %}</figcaption>{% endif %}
         </figure>

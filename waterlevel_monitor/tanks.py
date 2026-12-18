@@ -12,9 +12,22 @@ from datetime import datetime, timedelta
 
 from core.events import site_topic
 from django.db import transaction
-from django.db.models import Avg, DateTimeField, Exists, F, Func, OuterRef, QuerySet, Value
+from django.db.models import (
+    Avg,
+    DateTimeField,
+    Exists,
+    F,
+    Func,
+    Max,
+    Min,
+    OuterRef,
+    QuerySet,
+    Value,
+)
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import urlencode
+from fleet.metrics import STALE_AFTER
 from sensordata.models import Endpoint, LatestResource, Resource
 from sensordata.services import Capability, Principal, Reachability, reachability
 from ui.views import ALL_SITES_KEY
@@ -48,6 +61,7 @@ class TankState:
     battery_percent: int | None = None
     updated_at: datetime | None = None
     level: Level | None = None
+    level_at: datetime | None = None
 
     @property
     def pk(self) -> int:
@@ -212,16 +226,25 @@ def load_tanks(tanks, endpoints: QuerySet[Endpoint]) -> list[TankState]:
         )
         if water:
             state.level = level(water[0], air[0] if air else STANDARD_AIR_KPA, tank)
+            state.level_at = water[1]
         states.append(state)
     return states
 
 
 def fill_levels(endpoints) -> list[float]:
-    """Fill level in percent of each tank whose endpoint is in endpoints."""
+    """Fill level in percent of each tank whose endpoint is in endpoints, like a path metric.
+
+    Tanks without a water pressure value newer than fleet.metrics.STALE_AFTER are left out.
+    """
     tanks = Tank.objects.filter(endpoint__in=endpoints, endpoint__site=F("site")).select_related(
         "endpoint"
     )
-    return [t.level.fill_percent for t in load_tanks(tanks, endpoints) if t.level]
+    since = timezone.now() - STALE_AFTER
+    return [
+        t.level.fill_percent
+        for t in load_tanks(tanks, endpoints)
+        if t.level and t.level_at and t.level_at >= since
+    ]
 
 
 def device_config(endpoint: Endpoint) -> dict[int, LatestResource]:
@@ -266,21 +289,19 @@ def value_count(endpoint: Endpoint, source: Source, start: datetime, end: dateti
 
 
 def value_series(
-    endpoint: Endpoint,
-    source: Source,
-    start: datetime,
-    end: datetime,
-    width: timedelta | None = None,
+    endpoint: Endpoint, source: Source, start: datetime, end: datetime
 ) -> list[tuple[datetime, float]]:
-    """Values in [start, end); with width, the mean of each time_bucket from start."""
-    rows = _rows(endpoint, source, start, end)
-    if width is None:
-        return [
-            (when, float(value))
-            for when, value in rows.order_by("timestamp_created").values_list(
-                "timestamp_created", source.field
-            )
-        ]
+    """Values in [start, end), oldest first."""
+    rows = _rows(endpoint, source, start, end).order_by("timestamp_created")
+    return [
+        (when, float(value)) for when, value in rows.values_list("timestamp_created", source.field)
+    ]
+
+
+def value_buckets(
+    endpoint: Endpoint, source: Source, start: datetime, end: datetime, width: timedelta
+) -> list[tuple[datetime, float, float, float]]:
+    """(middle, mean, min, max) of each time_bucket of width from start."""
     bucket = Func(
         Value(width),
         F("timestamp_created"),
@@ -288,13 +309,17 @@ def value_series(
         function="time_bucket",
         output_field=DateTimeField(),
     )
-    return list(
-        rows.annotate(bucket=bucket)
+    rows = (
+        _rows(endpoint, source, start, end)
+        .annotate(bucket=bucket)
         .values("bucket")
-        .annotate(value=Avg(source.field))
+        .annotate(mean=Avg(source.field), low=Min(source.field), high=Max(source.field))
         .order_by("bucket")
-        .values_list("bucket", "value")
+        .values_list("bucket", "mean", "low", "high")
     )
+    return [
+        (when + width / 2, float(mean), float(low), float(high)) for when, mean, low, high in rows
+    ]
 
 
 def last_value(endpoint: Endpoint, source: Source, start: datetime, end: datetime):

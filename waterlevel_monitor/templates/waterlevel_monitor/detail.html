@@ -18,7 +18,7 @@
 <div id="wl-tank"{% if live_url %} data-ui-live-target{% if tank.endpoint %} data-ui-live-id="{{ tank.endpoint.pk }}"{% endif %} hx-get="{{ request.get_full_path }}" hx-trigger="ui:refresh, ui:resync from:body" hx-select="#wl-tank" hx-select-oob="#wl-state" hx-swap="outerHTML" hx-sync="this:replace"{% endif %}>
 <nav class="wl-tiles" aria-label="{% translate 'Current values' %}">
   {% for tile in tiles %}
-  <a class="card wl-tile wl-tile-{{ tile.key }}{% if tile.active %} active{% endif %}" href="{{ tile.href }}"{% if tile.active %} aria-current="true"{% endif %} title="{% blocktranslate with value=tile.label %}Show the {{ value }} history{% endblocktranslate %}">
+  <a class="card wl-tile wl-tile-{{ tile.key }}{% if tile.active %} active{% endif %}" href="{{ tile.href }}"{% if tile.active %} aria-current="true"{% endif %} title="{% blocktranslate with value=tile.label %}Show the {{ value }} history{% endblocktranslate %}" hx-get="{{ tile.href }}" hx-target="#wl-tank" hx-select="#wl-tank" hx-swap="outerHTML" hx-push-url="true">
     {% if tile.key == "fill" %}{% include "waterlevel_monitor/partials/tank_gauge.html" %}{% endif %}
     <span class="wl-tile-text">
       <span class="wl-tile-label">{{ tile.label }}</span>
@@ -32,25 +32,29 @@
   <div class="card-header wl-history-header">
     <h2 class="card-title" id="wl-history-title">{{ metric_label }}</h2>
     <nav class="wl-periods" aria-label="{% translate 'Period' %}">
-      {% for key, short, label, href in ranges %}<a class="wl-period{% if key == selected_range %} active{% endif %}" href="{{ href }}" title="{{ label }}"{% if key == selected_range %} aria-current="true"{% endif %}>{{ short }}</a>{% endfor %}
+      {% for key, short, label, href in ranges %}<a class="wl-period{% if key == selected_range %} active{% endif %}" href="{{ href }}" title="{{ label }}"{% if key == selected_range %} aria-current="true"{% endif %} hx-get="{{ href }}" hx-target="#wl-tank" hx-select="#wl-tank" hx-swap="outerHTML" hx-push-url="true">{{ short }}</a>{% endfor %}
     </nav>
   </div>
-  {% if selected_range == "custom" %}
-  <form class="card-body wl-range" method="get">
-    <input type="hidden" name="range" value="custom">
+  <form class="card-body wl-range" id="wl-range-form" method="get" action="{{ request.path }}" hx-get="{{ request.path }}" hx-target="#wl-tank" hx-select="#wl-tank" hx-swap="outerHTML" hx-push-url="true"{% if selected_range != "custom" %} hidden{% endif %}>
+    {# A one-option data-ui-period select lets ui.js fill the local inputs and tz as in ui/partials/period_filter.html. #}
+    <select name="range" data-ui-period hidden><option value="custom" selected></option></select>
     {% if selected_metric != "fill" %}<input type="hidden" name="metric" value="{{ selected_metric }}">{% endif %}
-    <label class="wl-range-field">{% translate "From" context "period start" %}
-      <input class="form-control" type="date" name="from" value="{{ period.first_day|date:'Y-m-d' }}" required>
-    </label>
-    <label class="wl-range-field">{% translate "To" context "period end" %}
-      <input class="form-control{% if period.error %} is-invalid{% endif %}" type="date" name="to" value="{{ period.last_day|date:'Y-m-d' }}" required{% if period.error %} aria-describedby="wl-range-error"{% endif %}>
-    </label>
-    <button class="btn" type="submit">{% translate "Show" %}</button>
+    <div class="wl-range-fields" data-ui-period-range>
+      <label class="wl-range-field">{% translate "From" context "period start" %}
+        <input class="form-control" type="datetime-local" step="1" data-ui-instant="from" required>
+      </label>
+      <label class="wl-range-field">{% translate "To" context "period end" %}
+        <input class="form-control{% if period.error %} is-invalid{% endif %}" type="datetime-local" step="1" data-ui-instant="to" required{% if period.error %} aria-describedby="wl-range-error"{% endif %}>
+      </label>
+      <input type="hidden" name="from" value="{{ period.from_value }}">
+      <input type="hidden" name="to" value="{{ period.to_value }}">
+      <input type="hidden" name="tz" value="{{ ui_time_zone }}">
+      <button class="btn" type="submit">{% translate "Show" %}</button>
+    </div>
     {% if period.error %}<div class="invalid-feedback d-block" id="wl-range-error">{{ period.error }}</div>{% endif %}
   </form>
-  {% endif %}
   {% if chart %}{% include "waterlevel_monitor/partials/history_chart.html" %}{% else %}
-  <div class="card-body">{% translate "No values in this period" as title %}{% empty_state "chart-line" title size="widget" %}</div>
+  <div class="card-body">{% translate "No values in this period" as title %}{% if zoom_out_url %}{% translate "Zoom out" as zoom_out %}{% empty_state "chart-line" title size="widget" action_url=zoom_out_url action_label=zoom_out %}{% else %}{% empty_state "chart-line" title size="widget" %}{% endif %}</div>
   {% endif %}
 </section>
 </div>

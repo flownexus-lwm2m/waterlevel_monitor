@@ -293,7 +293,7 @@ def test_custom_range_selects_whole_days(client, viewer, tank):
     today = timezone.localdate().isoformat()
     content = client.get(url, {"range": "custom", "from": today, "to": today}).content
     assert b"data-ui-chart" in content
-    assert f'value="{today}"'.encode() in content
+    assert f'name="from" value="{today}T00:00:00'.encode() in content
     past = client.get(url, {"range": "custom", "from": "2020-01-01", "to": "2020-01-31"}).content
     assert b"data-ui-chart" not in past
     assert b"No values in this period" in past
@@ -322,8 +322,69 @@ def test_long_history_is_bucketed_in_the_database(tank, device, resource_types):
     chart = history_chart(device, tank, now - timedelta(days=365), now)
     assert chart.count == MAX_POINTS * 2 + 3
     assert chart.shown <= MAX_POINTS + 1
-    assert chart.downsampled
+    assert chart.bucketed
     assert chart.latest == "50.0 %"
+    spec = chart.chart.spec()
+    assert spec["band"] is not None
+    assert spec["yRange"] == [0.0, 100.0]
+    values = spec["series"][0]["values"]
+    assert values[0] is None and values[-1] is None
+    assert None in values[1:-1]
+
+
+def test_short_history_has_every_value_and_no_band(tank, device):
+    now = timezone.now()
+    chart = history_chart(device, tank, now - timedelta(days=1), now, "water_pressure")
+    spec = chart.chart.spec()
+    assert not chart.bucketed
+    assert spec["band"] is None
+    assert spec["yRange"] is None
+    assert spec["unit"] == "kPa"
+    values = [v for v in spec["series"][0]["values"] if v is not None]
+    assert len(values) == chart.count == 3
+    assert values[-1] == pytest.approx(water_kpa(1.0))
+
+
+def test_custom_range_takes_zoomed_datetimes_and_offers_zoom_out(client, viewer, tank):
+    client.force_login(viewer)
+    url = reverse("waterlevel:detail", args=[tank.pk])
+    now = timezone.now().astimezone(timezone.get_fixed_timezone(0)).replace(tzinfo=None)
+    start = (now - timedelta(hours=1)).isoformat(timespec="seconds")
+    end = (now + timedelta(minutes=1)).isoformat(timespec="seconds")
+    response = client.get(url, {"range": "custom", "from": start, "to": end, "tz": "UTC"})
+    content = response.content.decode()
+    assert 'id="wl-range-form"' in content
+    assert "&quot;zoom&quot;:&quot;#wl-range-form&quot;" in content
+    assert "Zoom out" in content
+    assert "data-ui-chart" in content
+
+
+def test_custom_range_reads_local_times_in_tz(client, viewer, tank):
+    client.force_login(viewer)
+    url = reverse("waterlevel:detail", args=[tank.pk])
+    params = {"range": "custom", "from": "2026-01-01T00:00:00", "tz": "Europe/Berlin"}
+    content = client.get(url, {**params, "to": "2026-01-02T00:00:00"}).content.decode()
+    assert 'name="from" value="2026-01-01T00:00:00+01:00"' in content
+    assert "range=custom&amp;from=2025-12-31T00%3A00%3A00%2B01%3A00" in content
+    short = client.get(url, {**params, "to": "2026-01-01T00:00:05"}).content.decode()
+    assert "range=custom&amp;from=2025-12-31T23%3A59%3A00%2B01%3A00" in short
+
+
+def test_fill_metric_skips_stale_tanks(tank, device):
+    from waterlevel_monitor.tanks import fill_levels
+
+    assert fill_levels(Endpoint.objects.all()) == [pytest.approx(50.0)]
+    LatestResource.objects.filter(endpoint=device).update(
+        timestamp_created=timezone.now() - timedelta(days=8)
+    )
+    assert fill_levels(Endpoint.objects.all()) == []
+
+
+def test_preset_range_keeps_the_zoom_form_hidden(client, viewer, tank):
+    client.force_login(viewer)
+    content = client.get(reverse("waterlevel:detail", args=[tank.pk])).content.decode()
+    assert 'id="wl-range-form"' in content
+    assert "Zoom out" not in content
 
 
 def test_operator_saves_tank_settings(client, operator, tank):

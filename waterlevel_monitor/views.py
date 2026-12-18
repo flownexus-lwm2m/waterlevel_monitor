@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 
 from core.timezones import get_zone, profile_time_zone
@@ -26,7 +26,7 @@ from ui.access import Role, has_site_role, site_member_required
 from ui.views import ALL_SITES_KEY
 
 from .forms import AssignForm, DeviceWriteForm, TankConfigForm, TankCreateForm
-from .history import DEFAULT_METRIC, METRICS, history_chart, scale_y
+from .history import DEFAULT_METRIC, METRICS, history_chart
 from .models import Tank
 from .tanks import (
     CONFIG_OBJECT,
@@ -50,6 +50,7 @@ RANGES = {
 }
 DEFAULT_RANGE = "24h"
 CUSTOM_RANGE = "custom"
+RANGE_FORM_ID = "wl-range-form"
 
 
 @dataclass(frozen=True)
@@ -57,30 +58,63 @@ class HistoryRange:
     key: str
     start: datetime
     end: datetime
-    first_day: date | None = None
-    last_day: date | None = None
+    from_value: str = ""
+    to_value: str = ""
     error: str = ""
 
 
+def _instant(value: datetime) -> str:
+    return value.isoformat(timespec="seconds")
+
+
+def _bound(text: str, zone, *, end: bool) -> datetime:
+    """A datetime-local value in zone, or a whole day (its end is the next midnight)."""
+    if "T" not in text:
+        day = date.fromisoformat(text) + timedelta(days=1 if end else 0)
+        return datetime.combine(day, time.min, zone)
+    value = datetime.fromisoformat(text)
+    return value if value.tzinfo else value.replace(tzinfo=zone)
+
+
 def _history_range(request) -> HistoryRange:
-    """The selected preset, or the whole days from..to in the profile time zone (custom)."""
+    """The selected preset, or from..to (local times, instants or whole days) in tz.
+
+    ui.js sends local times of the display zone with tz, as for ui/partials/period_filter.html;
+    without tz, the profile zone (else UTC) applies. from_value/to_value are instants.
+    """
     now = timezone.now()
     key = request.GET.get("range", DEFAULT_RANGE)
     if key != CUSTOM_RANGE:
         key = key if key in RANGES else DEFAULT_RANGE
         return HistoryRange(key, now - RANGES[key][0], now)
-    zone = get_zone(profile_time_zone(request)) or UTC
-    today = now.astimezone(zone).date()
+    display = get_zone(profile_time_zone(request)) or UTC
+    zone = get_zone(request.GET.get("tz")) or display
     try:
-        first = date.fromisoformat(request.GET.get("from", ""))
-        last = date.fromisoformat(request.GET.get("to", ""))
+        start = _bound(request.GET.get("from", ""), zone, end=False)
+        end = _bound(request.GET.get("to", ""), zone, end=True)
     except ValueError:
-        first, last = today - timedelta(days=6), today
-    if first > last:
-        return HistoryRange(key, now, now, first, last, _("The start must be before the end."))
-    start = datetime.combine(first, time.min, zone)
-    end = datetime.combine(last + timedelta(days=1), time.min, zone)
-    return HistoryRange(key, start, end, first, last)
+        today = now.astimezone(display).date()
+        start = datetime.combine(today - timedelta(days=6), time.min, display)
+        end = datetime.combine(today + timedelta(days=1), time.min, display)
+    values = (_instant(start), _instant(end))
+    if start >= end:
+        return HistoryRange(key, now, now, *values, _("The start must be before the end."))
+    return HistoryRange(key, start, end, *values)
+
+
+def _zoom_out_url(period: HistoryRange, metric: str) -> str:
+    """The custom range three times as wide around its middle, ending at the latest now."""
+    if period.key != CUSTOM_RANGE or period.error:
+        return ""
+    span = max(period.end - period.start, timedelta(minutes=1))
+    start, end = period.start - span, min(timezone.now(), period.end + span)
+    if end <= start:
+        return ""
+    return _query(
+        range=CUSTOM_RANGE,
+        metric="" if metric == DEFAULT_METRIC else metric,
+        **{"from": _instant(start), "to": _instant(end)},
+    )
 
 
 def _can_manage(request) -> bool:
@@ -105,6 +139,18 @@ def _managed_tank_or_404(request, pk) -> Tank:
     return get_object_or_404(Tank, pk=pk, site=request.site)
 
 
+def _card(tank, start, end):
+    """The tank with its 24 h fill trend and the sparkline spec of it."""
+    trend = history_chart(tank.endpoint, tank.config, start, end) if tank.endpoint else None
+    if trend is None:
+        return tank, None, None
+    label = _("Fill level in the last 24 hours, from %(low)s to %(high)s") % {
+        "low": trend.minimum,
+        "high": trend.maximum,
+    }
+    return tank, trend, replace(trend.chart, label=label)
+
+
 @site_member_required
 def index(request):
     tanks = load_tanks(scope_tanks(request), scope_endpoints(request))
@@ -112,16 +158,7 @@ def index(request):
     now = timezone.now()
     trend_start = now - RANGES[DEFAULT_RANGE][0]
     context = {
-        "cards": [
-            (
-                tank,
-                history_chart(tank.endpoint, tank.config, trend_start, now, scale=(0, 100))
-                if tank.endpoint
-                else None,
-                f"{scale_y(tank.config.low_threshold_percent, 0, 100):.1f}",
-            )
-            for tank in tanks
-        ],
+        "cards": [_card(tank, trend_start, now) for tank in tanks],
         "unassigned": list(unassigned_endpoints(request)) if can_manage else [],
         "can_manage": can_manage,
         "live_url": live_url(request),
@@ -149,8 +186,8 @@ def _history_links(request, period, metric):
         for key, short, label in [*presets, (CUSTOM_RANGE, _("Custom"), _("Custom range"))]
     ]
     days = {}
-    if period.key == CUSTOM_RANGE and period.first_day and period.last_day:
-        days = {"from": period.first_day.isoformat(), "to": period.last_day.isoformat()}
+    if period.key == CUSTOM_RANGE and not period.error:
+        days = {"from": period.from_value, "to": period.to_value}
     metrics = [
         (
             key,
@@ -192,9 +229,12 @@ def _detail(request, tank, *, config_form=None, status=200):
     ranges, metrics = _history_links(request, period, metric)
     context = {
         "tank": tank,
-        "chart": history_chart(endpoint, tank.config, period.start, period.end, metric)
+        "chart": history_chart(
+            endpoint, tank.config, period.start, period.end, metric, zoom=f"#{RANGE_FORM_ID}"
+        )
         if show
         else None,
+        "zoom_out_url": _zoom_out_url(period, metric),
         "ranges": ranges,
         "tiles": _tiles(tank, metrics, metric),
         "selected_metric": metric,

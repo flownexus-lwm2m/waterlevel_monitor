@@ -5,7 +5,7 @@
 #
 
 from django.utils.translation import gettext_lazy as _
-from fleet.metrics import DISTRIBUTION, Metric
+from fleet.metrics import BELOW, DISTRIBUTION, Metric
 from ui.customer_apps import CustomerAppConfig
 
 
@@ -31,5 +31,6 @@ class WaterlevelMonitorConfig(CustomerAppConfig):
             DISTRIBUTION,
             unit="%",
             buckets=(20, 40, 60, 80, 100),
+            threshold=(BELOW, 20),
         ),
     )
