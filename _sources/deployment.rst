@@ -19,7 +19,8 @@ uses only packages that flownexus already pins.
 Local Stack
 -----------
 
-Run the flownexus server stack with this checkout installed:
+Run the command in the flownexus checkout. ``CUSTOMER_APPS`` is the path to
+this checkout, relative to the flownexus checkout:
 
 .. code-block:: console
 
@@ -27,30 +28,41 @@ Run the flownexus server stack with this checkout installed:
 
 The stack has these properties:
 
-- **Web interface:** ``http://127.0.0.1:8000/apps/waterlevel/``. An empty
-  database gets the flownexus initial data with the user ``admin``.
+- **Web interface:** ``http://127.0.0.1:8000/apps/waterlevel/``.
   ``DJANGO_BIND=0.0.0.0`` publishes Django on all interfaces.
+- **Login:** user ``admin``, password ``admin``.
 - **LwM2M:** Leshan listens on UDP port 5683 on all interfaces. The
   firmware default server URI ``coap://127.0.0.1:5683`` matches.
 - **Object models:** flownexus mounts ``lwm2m-models/`` into Leshan and
   Django. The Django ``migrate`` step syncs the models.
 - **Source:** The build copies the working tree, so uncommitted changes are
-  included. Restart ``make server-run`` after a change.
+  included. Restart ``make server-run`` after a change. For fast UI iteration
+  without container rebuilds, run
+  ``make run-mock CUSTOMER_APPS=../waterlevel_monitor`` in the flownexus
+  checkout instead (editable install with auto-reload).
 
-``make run-fleet-sim`` in flownexus adds simulated devices. See `Customer
-Apps <https://docs.flownexus.org/developer/customer_apps.html#customer-apps-local>`_
-in the flownexus documentation.
+Build and start the simulated firmware in a second terminal, in the west
+workspace:
+
+.. code-block:: console
+
+   host:~/workspace$ west build -p -b native_sim/native/64 waterlevel_monitor/firmware
+   host:~/workspace$ build/zephyr/zephyr.exe
+
+The device registers at Leshan and shows on the tank overview as an
+unassigned pressure device. Select **Add as tank** to create a tank for it.
+See :ref:`firmware` for the workspace setup and the shell commands.
 
 Tests
 -----
 
 The Python checks run in a flownexus checkout with the app installed in
 editable mode. ``FLOWNEXUS_DIR`` names the checkout (default
-``../flownexus``).
+``../flownexus``). Unless ``POSTGRES_HOST`` is set, ``make test`` starts the
+flownexus TimescaleDB test database automatically:
 
 .. code-block:: console
 
-   host:~/workspace/flownexus$ make test-db-up
    host:~/workspace/waterlevel_monitor$ make lint
    host:~/workspace/waterlevel_monitor$ make test
 
@@ -95,4 +107,4 @@ Build this documentation:
 
 .. code-block:: console
 
-   host:~/workspace/waterlevel_monitor$ uv run --with-requirements doc/requirements.txt sphinx-build -E -W --keep-going -b html doc/source doc/build/html
+   host:~/workspace/waterlevel_monitor$ make docs-html

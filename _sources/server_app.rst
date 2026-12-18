@@ -25,7 +25,7 @@ Level Calculation
 
    depth = min(max(0, (p_water - p_air) × 1000 / (ρ × g)) + sensor_offset, height)
 
-- **ρ:** ``density_kg_m3`` of the tank configuration.
+- **ρ:** 1000 kg/m³, the density of water.
 - **g:** 9.80665 m/s².
 - **sensor_offset:** ``sensor_offset_m``, the sensor height above the tank
   bottom.
@@ -35,8 +35,6 @@ From the depth, the app calculates:
 
 - **Fill level:** 100 × depth / height, in percent.
 - **Volume:** capacity × fill level / 100. The app assumes vertical walls.
-- **Status:** ``LOW`` if the fill level is less than the low threshold,
-  ``FULL`` if it is 95 % or more, else ``OK``.
 
 If a device does not report ``3323/1``, the app uses 101.325 kPa and marks the
 air pressure as estimated. The history chart uses, for each water sample, the
@@ -97,10 +95,6 @@ name. Rows of endpoints without a site are dropped.
      - 5000
      - 1 l or more
      - Volume of the full tank.
-   * - ``density_kg_m3``
-     - 1000
-     - 500 to 2000 kg/m³
-     - Liquid density.
    * - ``sensor_offset_m``
      - 0.0
      - 0 to 10 m
@@ -108,29 +102,33 @@ name. Rows of endpoints without a site are dropped.
    * - ``low_threshold_percent``
      - 20
      - 0 to 100 %
-     - Fill level below which the status is ``LOW``.
+     - Fill level that the tank gauge marks. Below it, the gauge is red.
 
 Pages
 -----
 
 - **Tanks (``/apps/waterlevel/``):** One card per tank with a gauge, fill
-  level, battery level (``3/0/9``), status and reachability, and the number
-  of tanks per status. A battery level of 20 % or less shows as low. For
+  level, volume, water temperature, battery level (``3/0/9``), reachability
+  and the fill level of the last 24 hours on a 0–100 % scale. The cards fill
+  the page width, because a site has few tanks. A battery level of 20 % or
+  less shows as low. For
   Operators, the callout **Unassigned pressure devices** above the cards lists
   the endpoints of the site that report ``3323/0/5700`` and have no tank.
   **Add as tank** creates a tank for one of them.
 - **Manage tanks (``/apps/waterlevel/tanks/``):** Add a tank, assign or
   remove its device, and delete it. The device list shows the endpoints of
   the selected site, the ones that report ``3323/0/5700`` first.
-- **Tank detail (``/apps/waterlevel/tanks/<pk>/``):** Current level, fill
-  level history, tank settings form, and device configuration
-  (``42769/0``).
+- **Tank detail (``/apps/waterlevel/tanks/<pk>/``):** Tiles with the current
+  values, history, tank settings form, and device configuration
+  (``42769/0``). A tile selects the value that the history shows.
 
-The history covers 6 hours, 24 hours (default), 7 days, 30 days, 1 year, or
-a custom range of whole days in the time zone of the user profile. The chart
-shows at most 200 points: for more values, the database calculates the mean
-pressure of equal time buckets (TimescaleDB ``time_bucket``), and the app
-calculates the fill level from these means. **Latest** is the newest value in
+The history shows one value at a time: fill level (default), water
+temperature, water pressure, air pressure or battery level. It covers 6
+hours, 24 hours (default), 7 days, 30 days, 1 year, or a custom range of whole
+days in the time zone of the user profile. The chart shows at most 200
+points: for more values, the database calculates the mean of equal time
+buckets (TimescaleDB ``time_bucket``). For the fill level, the app
+calculates the level from the mean pressures. **Latest** is the newest value in
 the range.
 
 The device configuration form shows each writable resource of object 42769

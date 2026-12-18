@@ -1,10 +1,10 @@
 .. SPDX-License-Identifier: Apache-2.0
    Copyright (c) 2026 Jonas Remmert
 
-.. _device:
+.. _firmware:
 
-Device
-======
+Firmware
+========
 
 .. meta::
    :description: Zephyr LwM2M client of the Waterlevel Monitor: objects,
@@ -226,20 +226,18 @@ Build and start the client:
 
 .. code-block:: console
 
-   host:~/workspace/waterlevel_monitor$ make firmware
-   host:~/workspace/waterlevel_monitor$ build/zephyr/zephyr.exe
+   host:~/workspace$ west build -p -b native_sim/native/64 waterlevel_monitor/firmware
+   host:~/workspace$ build/zephyr/zephyr.exe
 
-``make firmware`` runs ``west build -p -b native_sim/native/64
-waterlevel_monitor/firmware`` in the workspace directory, with the build
-directory ``waterlevel_monitor/build``. With autostart, the client registers
-at ``coap://127.0.0.1:5683`` as ``waterlevel-monitor``. The shell UART uses a
-pseudoterminal, and the boot log shows its path.
+With autostart, the client registers at ``coap://127.0.0.1:5683`` as
+``waterlevel-monitor``. The shell UART uses a pseudoterminal, and the boot log
+shows its path.
 
 Run all Twister tests:
 
 .. code-block:: console
 
-   host:~/workspace/waterlevel_monitor$ make twister
+   host:~/workspace$ west twister -T waterlevel_monitor/firmware -p native_sim/native/64
 
 The Twister tests are:
 

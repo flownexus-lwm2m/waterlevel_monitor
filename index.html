@@ -34,7 +34,8 @@
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=64d943e2" />
+    <link rel="stylesheet" type="text/css" href="_static/mgram.css?v=d467ab2d" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0a5ec37" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,6 +46,17 @@
     <script src="_static/documentation_options.js?v=4e48d009"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>document.addEventListener("DOMContentLoaded", () => {
+  for (const svg of document.querySelectorAll("svg.mg")) {
+    const links = [...svg.querySelectorAll("a.mg-ref")];
+    const id = a => a.querySelector(":scope > g").dataset.id;
+    for (const a of links) {
+      const set = on => links.filter(b => id(b) === id(a)).forEach(b => b.classList.toggle("mg-hover", on));
+      a.addEventListener("mouseenter", () => set(true));
+      a.addEventListener("mouseleave", () => set(false));
+    }
+  }
+});</script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=1e81d76a"></script>
     <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
@@ -53,7 +65,7 @@
     <link rel="icon" href="_static/flownexus_favicon.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Device" href="device.html" />
+    <link rel="next" title="Firmware" href="firmware.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="unknown" />
@@ -157,9 +169,9 @@
 </button></div>
         <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
     <div class="bd-toc-item navbar-nav active">
-        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents</span></p>
-<ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="device.html">Device</a></li>
+        <ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">Firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hardware.html">Hardware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a></li>
 <li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a></li>
 </ul>
@@ -360,6 +372,33 @@ through the <code class="docutils literal notranslate"><span class="pre">flownex
 </ul>
 <section id="architecture">
 <h2>Architecture<a class="headerlink" href="#architecture" title="Link to this heading">#</a></h2>
+<figure class="mgram mg-frame align-default" id="mgram-architecture_stack">
+<div class="mgram" style="overflow-x:auto;background:linear-gradient(to right,Canvas 30%,transparent) left center/2em 100% no-repeat local,linear-gradient(to left,Canvas 30%,transparent) right center/2em 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.25),transparent) left center/1em 100% no-repeat,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.25),transparent) right center/1em 100% no-repeat"><div style="min-width:648px"><svg xmlns="http://www.w3.org/2000/svg" class="mg mg-b660509d" viewBox="-14 -14 720 387" style="width:100%;max-width:720px;height:auto;display:block;margin:0 auto" role="img" aria-label="Waterlevel Monitor architecture stack (telemetry uplink on the
+highlighted left column, downlink in the middle; select a component to
+open its page)"><style>
+.mg-b660509d{--mg-fg:#252422;--mg-muted:#656361;--mg-bg:#FFFFFF;--mg-surface:#F5F3F0;--mg-line:#D4D1CD;--mg-highlight:#F59D18;--mg-highlight-fill:#FEF3DF}
+html[data-theme="dark"] .mg-b660509d,body[data-theme="dark"] .mg-b660509d,html.dark .mg-b660509d{--mg-fg:#E6E0D9;--mg-muted:#B0ADAA;--mg-bg:#22201D;--mg-surface:#302D2B;--mg-line:#4D4A46;--mg-highlight:#F59D18;--mg-highlight-fill:#3A2F1E}
+@media (prefers-color-scheme:dark){html[data-theme="auto"] .mg-b660509d,body[data-theme="auto"] .mg-b660509d{--mg-fg:#E6E0D9;--mg-muted:#B0ADAA;--mg-bg:#22201D;--mg-surface:#302D2B;--mg-line:#4D4A46;--mg-highlight:#F59D18;--mg-highlight-fill:#3A2F1E}}
+.mg-b660509d .t{font-family:'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;font-size:13.5px;fill:var(--mg-fg)}
+.mg-b660509d .b{font-weight:600}
+.mg-b660509d .small{font-size:12px}
+.mg-b660509d .muted{fill:var(--mg-muted)}
+.mg-b660509d .stack-layer{fill:var(--mg-surface);stroke:var(--mg-line);stroke-width:1.2}
+.mg-b660509d .stack-layer-shade{fill:var(--mg-bg);stroke:var(--mg-line);stroke-width:1.2;stroke-dasharray:5 3}
+.mg-b660509d .stack-group{fill:none;stroke:var(--mg-line);stroke-width:1}
+.mg-b660509d .stack-block{fill:var(--mg-bg);stroke:var(--mg-line);stroke-width:1}
+.mg-b660509d .stack-block-highlight{fill:var(--mg-highlight-fill);stroke:var(--mg-highlight);stroke-width:1.5}
+.mg-b660509d .stack-block-shade{fill:var(--mg-surface);stroke:var(--mg-line);stroke-width:1}
+.mg a.mg-ref{cursor:pointer}
+.mg a.mg-ref:is(:hover,.mg-hover) :is(path,polyline,polygon,rect,circle):not(.halo,.gap,.mg-hit){stroke-width:2.5}
+.mg a.mg-ref:is(:hover,.mg-hover) text:not(.halo){text-decoration:underline}
+</style><g data-id="@6"><rect x="0" y="0" width="561" height="104" rx="6" ry="6" class="stack-layer"/><text x="6" y="24.5" text-anchor="start" class="t b">Web UI</text><text x="6" y="41" text-anchor="start" class="t small muted">browser</text></g><g data-id="@7"><rect x="91.4" y="6" width="345.7" height="92" rx="6" ry="6" class="stack-group"/><text x="97.4" y="23.5" text-anchor="start" class="t b">Waterlevel App</text><text x="431.1" y="23.5" text-anchor="end" class="t small muted">/apps/waterlevel/</text></g><a href="server_app.html" class="mg-ref"><title>server_app</title><g data-id="@8" data-refs="server_app"><rect x="97.4" y="30.5" width="105.9" height="61.5" rx="4" ry="4" class="stack-block-highlight"/><text x="103.4" y="49" text-anchor="start" class="t b">Overview</text><text x="103.4" y="65.5" text-anchor="start" class="t small">fill level, live</text></g></a><a href="server_app.html" class="mg-ref"><title>server_app</title><g data-id="@9" data-refs="server_app"><rect x="211.3" y="30.5" width="105.9" height="61.5" rx="4" ry="4" class="stack-block"/><text x="217.3" y="49" text-anchor="start" class="t b">Detail</text><text x="217.3" y="65.5" text-anchor="start" class="t small">↓ 42769 writes</text><text x="217.3" y="82" text-anchor="start" class="t small">history</text></g></a><a href="server_app.html" class="mg-ref"><title>server_app</title><g data-id="@10" data-refs="server_app"><rect x="325.2" y="30.5" width="105.9" height="61.5" rx="4" ry="4" class="stack-block"/><text x="331.2" y="49" text-anchor="start" class="t b">Manage</text><text x="331.2" y="65.5" text-anchor="start" class="t small">tank ↔ device</text></g></a><g data-id="@12"><rect x="445.1" y="6" width="109.9" height="92" rx="4" ry="4" class="stack-block-shade"/><text x="451.1" y="24.5" text-anchor="start" class="t b">Fleet UI</text><text x="451.1" y="41" text-anchor="start" class="t small">/fleet/</text><text x="451.1" y="57.5" text-anchor="start" class="t small">devices, FOTA</text><text x="451.1" y="74" text-anchor="start" class="t small">from flownexus</text></g><g data-id="@15"><rect x="0" y="110" width="561" height="73.5" rx="6" ry="6" class="stack-layer"/><text x="6" y="134.5" text-anchor="start" class="t b">flownexus</text><text x="6" y="151" text-anchor="start" class="t small muted">↑ ORM</text><text x="6" y="167.5" text-anchor="start" class="t small muted">queries</text></g><a href="server_app.html" class="mg-ref"><title>server_app</title><g data-id="@16" data-refs="server_app"><rect x="91.4" y="116" width="149.2" height="61.5" rx="4" ry="4" class="stack-block-highlight"/><text x="97.4" y="134.5" text-anchor="start" class="t b">TimescaleDB</text><text x="97.4" y="151" text-anchor="start" class="t small">3323, 3303, 3/0/9</text></g></a><a href="server_app.html" class="mg-ref"><title>server_app</title><g data-id="@17" data-refs="server_app"><rect x="248.6" y="116" width="149.2" height="61.5" rx="4" ry="4" class="stack-block"/><text x="254.6" y="134.5" text-anchor="start" class="t b">Operation Queue</text><text x="254.6" y="151" text-anchor="start" class="t small">↓ Celery, Leshan</text></g></a><a href="server_app.html" class="mg-ref"><title>server_app</title><g data-id="@18" data-refs="server_app"><rect x="405.8" y="116" width="149.2" height="61.5" rx="4" ry="4" class="stack-block"/><text x="411.8" y="134.5" text-anchor="start" class="t b">Object Models</text><text x="411.8" y="151" text-anchor="start" class="t small">OMA + 42769</text></g></a><g data-id="@21"><rect x="0" y="189.5" width="561" height="90" rx="6" ry="6" class="stack-layer"/><text x="6" y="214" text-anchor="start" class="t b">Protocol</text><text x="6" y="230.5" text-anchor="start" class="t b">Edge</text><text x="6" y="247" text-anchor="start" class="t small muted">↑ JSON over</text><text x="6" y="263.5" text-anchor="start" class="t small muted">HTTP</text></g><g data-id="@22"><rect x="91.4" y="195.5" width="306.4" height="78" rx="4" ry="4" class="stack-block-highlight"/><text x="97.4" y="214" text-anchor="start" class="t b">Leshan</text><text x="97.4" y="230.5" text-anchor="start" class="t small">LwM2M Server</text><text x="97.4" y="247" text-anchor="start" class="t small">CoAP / UDP :5683</text></g><a href="deployment.html" class="mg-ref"><title>deployment</title><g data-id="@23" data-refs="deployment"><rect x="405.8" y="195.5" width="149.2" height="78" rx="4" ry="4" class="stack-block"/><text x="411.8" y="214" text-anchor="start" class="t b">nginx</text><text x="411.8" y="230.5" text-anchor="start" class="t small">TLS :443</text></g></a><g data-id="@26"><rect x="0" y="285.5" width="561" height="73.5" rx="6" ry="6" class="stack-layer-shade"/><text x="6" y="310" text-anchor="start" class="t b">Device</text><text x="6" y="326.5" text-anchor="start" class="t small muted">↑ LwM2M</text><text x="6" y="343" text-anchor="start" class="t small muted">Send</text></g><a href="firmware.html" class="mg-ref"><title>firmware</title><g data-id="@27" data-refs="firmware"><rect x="91.4" y="291.5" width="306.4" height="61.5" rx="4" ry="4" class="stack-block-highlight"/><text x="97.4" y="310" text-anchor="start" class="t b">Zephyr LwM2M Client</text><text x="97.4" y="326.5" text-anchor="start" class="t small">↑ Send · ↓ Write</text><text x="97.4" y="343" text-anchor="start" class="t small">native_sim</text></g></a><a href="hardware.html" class="mg-ref"><title>hardware</title><g data-id="@28" data-refs="hardware"><rect x="405.8" y="291.5" width="149.2" height="61.5" rx="4" ry="4" class="stack-block-shade"/><text x="411.8" y="310" text-anchor="start" class="t b">2× LPS28DFW</text><text x="411.8" y="326.5" text-anchor="start" class="t small">I2C emulator</text><text x="411.8" y="343" text-anchor="start" class="t small">Thingy:91 prototype</text></g></a><g data-id="@31"><rect x="567" y="0" width="125" height="359" rx="6" ry="6" class="stack-layer-shade"/><text x="573" y="24.5" text-anchor="start" class="t b">Tooling</text></g><a href="firmware.html" class="mg-ref"><title>firmware</title><g data-id="@32" data-refs="firmware"><rect x="573" y="31.5" width="113" height="45" rx="4" ry="4" class="stack-block-shade"/><text x="579" y="50" text-anchor="start" class="t b">Twister</text><text x="579" y="66.5" text-anchor="start" class="t small">firmware tests</text></g></a><a href="server_app.html" class="mg-ref"><title>server_app</title><g data-id="@33" data-refs="server_app"><rect x="573" y="84.5" width="113" height="45" rx="4" ry="4" class="stack-block-shade"/><text x="579" y="103" text-anchor="start" class="t b">pytest</text><text x="579" y="119.5" text-anchor="start" class="t small">app tests</text></g></a><a href="deployment.html" class="mg-ref"><title>deployment</title><g data-id="@34" data-refs="deployment"><rect x="573" y="137.5" width="113" height="61.5" rx="4" ry="4" class="stack-block-shade"/><text x="579" y="156" text-anchor="start" class="t b">Deployment</text><text x="579" y="172.5" text-anchor="start" class="t small">flownexus</text><text x="579" y="189" text-anchor="start" class="t small">Ansible</text></g></a></svg>
+</div></div><figcaption>
+<p><span class="caption-text">Waterlevel Monitor architecture stack (telemetry uplink on the
+highlighted left column, downlink in the middle; select a component to
+open its page)</span><a class="headerlink" href="#mgram-architecture_stack" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 <p>Data flows from the device to the app as follows:</p>
 <ol class="arabic simple">
 <li><p>The device sends <code class="docutils literal notranslate"><span class="pre">3323/0/5700</span></code> (water pressure), <code class="docutils literal notranslate"><span class="pre">3323/1/5700</span></code> (air
@@ -370,7 +409,7 @@ level) with the LwM2M Send operation in SenML CBOR at each report interval.</p><
 with a known object model, so Leshan and Django both load
 <code class="docutils literal notranslate"><span class="pre">lwm2m-models/42769-1_0.xml</span></code>.</p></li>
 <li><p>The app reads the latest and historical values from the flownexus models
-and calculates depth, fill level, volume and status at request time.</p></li>
+and calculates depth, fill level and volume at request time.</p></li>
 </ol>
 <p>Writes from the tank page to the device go through the flownexus operation
 queue and Leshan to object 42769.</p>
@@ -379,34 +418,6 @@ entry point, <code class="docutils literal notranslate"><span class="pre">Custom
 for access control and queued writes, and live updates. See <a class="reference external" href="https://docs.flownexus.org/developer/customer_apps.html">Customer Apps</a> in the flownexus
 documentation.</p>
 <div class="toctree-wrapper compound">
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="device.html">Device</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="device.html#lwm2m-objects">LwM2M Objects</a></li>
-<li class="toctree-l2"><a class="reference internal" href="device.html#kconfig-options">Kconfig Options</a></li>
-<li class="toctree-l2"><a class="reference internal" href="device.html#shell-commands">Shell Commands</a></li>
-<li class="toctree-l2"><a class="reference internal" href="device.html#emulator">Emulator</a></li>
-<li class="toctree-l2"><a class="reference internal" href="device.html#build-run-and-test">Build, Run and Test</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="server_app.html#level-calculation">Level Calculation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="server_app.html#tanks-and-devices">Tanks and Devices</a></li>
-<li class="toctree-l2"><a class="reference internal" href="server_app.html#pages">Pages</a></li>
-<li class="toctree-l2"><a class="reference internal" href="server_app.html#permissions">Permissions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="server_app.html#live-updates">Live Updates</a></li>
-<li class="toctree-l2"><a class="reference internal" href="server_app.html#fleet-metric">Fleet Metric</a></li>
-<li class="toctree-l2"><a class="reference internal" href="server_app.html#translations">Translations</a></li>
-</ul>
-</li>
-<li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="deployment.html#local-stack">Local Stack</a></li>
-<li class="toctree-l2"><a class="reference internal" href="deployment.html#tests">Tests</a></li>
-<li class="toctree-l2"><a class="reference internal" href="deployment.html#production">Production</a></li>
-<li class="toctree-l2"><a class="reference internal" href="deployment.html#documentation">Documentation</a></li>
-</ul>
-</li>
-</ul>
 </div>
 </section>
 </section>
@@ -423,11 +434,11 @@ documentation.</p>
                   
 <div class="prev-next-area">
     <a class="right-next"
-       href="device.html"
+       href="firmware.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Device</p>
+        <p class="prev-next-title">Firmware</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

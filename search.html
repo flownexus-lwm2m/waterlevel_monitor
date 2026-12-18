@@ -31,7 +31,8 @@
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=64d943e2" />
+    <link rel="stylesheet" type="text/css" href="_static/mgram.css?v=d467ab2d" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0a5ec37" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -42,6 +43,17 @@
     <script src="_static/documentation_options.js?v=4e48d009"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>document.addEventListener("DOMContentLoaded", () => {
+  for (const svg of document.querySelectorAll("svg.mg")) {
+    const links = [...svg.querySelectorAll("a.mg-ref")];
+    const id = a => a.querySelector(":scope > g").dataset.id;
+    for (const a of links) {
+      const set = on => links.filter(b => id(b) === id(a)).forEach(b => b.classList.toggle("mg-hover", on));
+      a.addEventListener("mouseenter", () => set(true));
+      a.addEventListener("mouseleave", () => set(false));
+    }
+  }
+});</script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=1e81d76a"></script>
     <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
@@ -153,9 +165,9 @@
 </button></div>
         <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
     <div class="bd-toc-item navbar-nav active">
-        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents</span></p>
-<ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="device.html">Device</a></li>
+        <ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">Firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hardware.html">Hardware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a></li>
 <li class="toctree-l1"><a class="reference internal" href="deployment.html">Deployment</a></li>
 </ul>

@@ -26,6 +26,12 @@ The repository contains these parts:
 Architecture
 ------------
 
+.. mgram:: diagrams/architecture_stack.mgram
+   :theme: diagrams/theme_stack.toml
+   :caption: Waterlevel Monitor architecture stack (telemetry uplink on the
+      highlighted left column, downlink in the middle; select a component to
+      open its page)
+
 Data flows from the device to the app as follows:
 
 #. The device sends ``3323/0/5700`` (water pressure), ``3323/1/5700`` (air
@@ -36,7 +42,7 @@ Data flows from the device to the app as follows:
    with a known object model, so Leshan and Django both load
    ``lwm2m-models/42769-1_0.xml``.
 #. The app reads the latest and historical values from the flownexus models
-   and calculates depth, fill level, volume and status at request time.
+   and calculates depth, fill level and volume at request time.
 
 Writes from the tank page to the device go through the flownexus operation
 queue and Leshan to object 42769.
@@ -48,10 +54,10 @@ for access control and queued writes, and live updates. See `Customer Apps
 documentation.
 
 .. toctree::
-   :maxdepth: 2
-   :caption: Contents
+   :hidden:
 
-   device
+   firmware
+   hardware
    server_app
    deployment
 

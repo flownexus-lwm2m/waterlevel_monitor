@@ -34,7 +34,8 @@
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=64d943e2" />
+    <link rel="stylesheet" type="text/css" href="_static/mgram.css?v=d467ab2d" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0a5ec37" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,6 +46,17 @@
     <script src="_static/documentation_options.js?v=4e48d009"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script>document.addEventListener("DOMContentLoaded", () => {
+  for (const svg of document.querySelectorAll("svg.mg")) {
+    const links = [...svg.querySelectorAll("a.mg-ref")];
+    const id = a => a.querySelector(":scope > g").dataset.id;
+    for (const a of links) {
+      const set = on => links.filter(b => id(b) === id(a)).forEach(b => b.classList.toggle("mg-hover", on));
+      a.addEventListener("mouseenter", () => set(true));
+      a.addEventListener("mouseleave", () => set(false));
+    }
+  }
+});</script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="_static/copybutton.js?v=1e81d76a"></script>
     <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
@@ -155,9 +167,9 @@
 </button></div>
         <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
     <div class="bd-toc-item navbar-nav active">
-        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents</span></p>
-<ul class="current nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="device.html">Device</a></li>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="firmware.html">Firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hardware.html">Hardware</a></li>
 <li class="toctree-l1"><a class="reference internal" href="server_app.html">Server App</a></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Deployment</a></li>
 </ul>
@@ -352,33 +364,43 @@ the same Containerfile. The app declares no Python dependencies, because it
 uses only packages that flownexus already pins.</p>
 <section id="local-stack">
 <h2>Local Stack<a class="headerlink" href="#local-stack" title="Link to this heading">#</a></h2>
-<p>Run the flownexus server stack with this checkout installed:</p>
+<p>Run the command in the flownexus checkout. <code class="docutils literal notranslate"><span class="pre">CUSTOMER_APPS</span></code> is the path to
+this checkout, relative to the flownexus checkout:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/flownexus$ </span>make<span class="w"> </span>server-run<span class="w"> </span><span class="nv">CUSTOMER_APPS</span><span class="o">=</span>../waterlevel_monitor
 </pre></div>
 </div>
 <p>The stack has these properties:</p>
 <ul class="simple">
-<li><p><strong>Web interface:</strong> <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8000/apps/waterlevel/</span></code>. An empty
-database gets the flownexus initial data with the user <code class="docutils literal notranslate"><span class="pre">admin</span></code>.
+<li><p><strong>Web interface:</strong> <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8000/apps/waterlevel/</span></code>.
 <code class="docutils literal notranslate"><span class="pre">DJANGO_BIND=0.0.0.0</span></code> publishes Django on all interfaces.</p></li>
+<li><p><strong>Login:</strong> user <code class="docutils literal notranslate"><span class="pre">admin</span></code>, password <code class="docutils literal notranslate"><span class="pre">admin</span></code>.</p></li>
 <li><p><strong>LwM2M:</strong> Leshan listens on UDP port 5683 on all interfaces. The
 firmware default server URI <code class="docutils literal notranslate"><span class="pre">coap://127.0.0.1:5683</span></code> matches.</p></li>
 <li><p><strong>Object models:</strong> flownexus mounts <code class="docutils literal notranslate"><span class="pre">lwm2m-models/</span></code> into Leshan and
 Django. The Django <code class="docutils literal notranslate"><span class="pre">migrate</span></code> step syncs the models.</p></li>
 <li><p><strong>Source:</strong> The build copies the working tree, so uncommitted changes are
-included. Restart <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">server-run</span></code> after a change.</p></li>
+included. Restart <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">server-run</span></code> after a change. For fast UI iteration
+without container rebuilds, run
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">run-mock</span> <span class="pre">CUSTOMER_APPS=../waterlevel_monitor</span></code> in the flownexus
+checkout instead (editable install with auto-reload).</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">run-fleet-sim</span></code> in flownexus adds simulated devices. See <a class="reference external" href="https://docs.flownexus.org/developer/customer_apps.html#customer-apps-local">Customer
-Apps</a>
-in the flownexus documentation.</p>
+<p>Build and start the simulated firmware in a second terminal, in the west
+workspace:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace$ </span>west<span class="w"> </span>build<span class="w"> </span>-p<span class="w"> </span>-b<span class="w"> </span>native_sim/native/64<span class="w"> </span>waterlevel_monitor/firmware
+<span class="gp">host:~/workspace$ </span>build/zephyr/zephyr.exe
+</pre></div>
+</div>
+<p>The device registers at Leshan and shows on the tank overview as an
+unassigned pressure device. Select <strong>Add as tank</strong> to create a tank for it.
+See <a class="reference internal" href="firmware.html#firmware"><span class="std std-ref">Firmware</span></a> for the workspace setup and the shell commands.</p>
 </section>
 <section id="tests">
 <h2>Tests<a class="headerlink" href="#tests" title="Link to this heading">#</a></h2>
 <p>The Python checks run in a flownexus checkout with the app installed in
 editable mode. <code class="docutils literal notranslate"><span class="pre">FLOWNEXUS_DIR</span></code> names the checkout (default
-<code class="docutils literal notranslate"><span class="pre">../flownexus</span></code>).</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/flownexus$ </span>make<span class="w"> </span>test-db-up
-<span class="gp">host:~/workspace/waterlevel_monitor$ </span>make<span class="w"> </span>lint
+<code class="docutils literal notranslate"><span class="pre">../flownexus</span></code>). Unless <code class="docutils literal notranslate"><span class="pre">POSTGRES_HOST</span></code> is set, <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test</span></code> starts the
+flownexus TimescaleDB test database automatically:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>make<span class="w"> </span>lint
 <span class="gp">host:~/workspace/waterlevel_monitor$ </span>make<span class="w"> </span><span class="nb">test</span>
 </pre></div>
 </div>
@@ -417,7 +439,7 @@ the flownexus documentation.</p>
 <section id="documentation">
 <h2>Documentation<a class="headerlink" href="#documentation" title="Link to this heading">#</a></h2>
 <p>Build this documentation:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>uv<span class="w"> </span>run<span class="w"> </span>--with-requirements<span class="w"> </span>doc/requirements.txt<span class="w"> </span>sphinx-build<span class="w"> </span>-E<span class="w"> </span>-W<span class="w"> </span>--keep-going<span class="w"> </span>-b<span class="w"> </span>html<span class="w"> </span>doc/source<span class="w"> </span>doc/build/html
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>make<span class="w"> </span>docs-html
 </pre></div>
 </div>
 </section>
