@@ -7,7 +7,8 @@
 /*
  * LwM2M active object: owns the RD client and the connection back-off,
  * mirrors samples into the LwM2M objects and sends them at the report
- * interval of object 42769.
+ * interval of object 42769. The engine cache keeps each sample with its
+ * timestamp until a Send carries it, also while the device is offline.
  */
 
 #include <math.h>
@@ -15,6 +16,7 @@
 #include <string.h>
 
 #include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/logging/log_ctrl.h>
 #include <zephyr/net/lwm2m.h>
@@ -43,6 +45,10 @@ LOG_MODULE_REGISTER(app_lwm2m, LOG_LEVEL_INF);
 
 /* The engine is still in its handler when the registration event arrives */
 #define CONFIG_SEND_DELAY K_MSEC(100)
+/* Collects the acknowledgements of one multi-message Send into one flush */
+#define FLUSH_DELAY K_SECONDS(1)
+/* Samples before the first time sync would carry a timestamp near 1970 */
+#define CACHE_MIN_UNIX_TIME 1700000000
 
 #define BACKOFF_MIN_S CONFIG_WATERLEVEL_BACKOFF_MIN_S
 #define BACKOFF_MAX_S CONFIG_WATERLEVEL_BACKOFF_MAX_S
@@ -91,6 +97,25 @@ static const struct lwm2m_obj_path report_paths[] = {
 #endif
 };
 
+#if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
+static const struct lwm2m_obj_path cached_paths[] = {
+	LWM2M_OBJ(IPSO_OBJECT_PRESSURE_ID, WATER_INST, SENSOR_VALUE_RID),
+	LWM2M_OBJ(IPSO_OBJECT_PRESSURE_ID, AIR_INST, SENSOR_VALUE_RID),
+	LWM2M_OBJ(IPSO_OBJECT_TEMP_SENSOR_ID, WATER_INST, SENSOR_VALUE_RID),
+	LWM2M_OBJ(IPSO_OBJECT_TEMP_SENSOR_ID, AIR_INST, SENSOR_VALUE_RID),
+	LWM2M_OBJ(3, 0, 9),
+#if defined(CONFIG_LWM2M_IPSO_HUMIDITY_SENSOR)
+	LWM2M_OBJ(IPSO_OBJECT_HUMIDITY_SENSOR_ID, 0, SENSOR_VALUE_RID),
+#endif
+#if defined(CONFIG_ADP536X)
+	LWM2M_OBJ(3, 0, 7, 0),
+#endif
+};
+
+static struct lwm2m_time_series_elem cache_buf[ARRAY_SIZE(cached_paths)]
+					       [CONFIG_WATERLEVEL_CACHE_ENTRIES];
+#endif
+
 static const struct lwm2m_obj_path config_paths[] = {
 	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_SAMPLING_INTERVAL_RID),
 	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_REPORT_INTERVAL_RID),
@@ -98,6 +123,8 @@ static const struct lwm2m_obj_path config_paths[] = {
 };
 
 static struct lwm2m_ctx client_ctx;
+/* The last Send left cached samples behind (engine message pool exhausted) */
+static atomic_t backlog;
 static int delivery_wdt = -1;
 static uint32_t boots_without_delivery;
 
@@ -183,6 +210,53 @@ static void observe_cb(enum lwm2m_observe_event event, struct lwm2m_obj_path *pa
 	}
 }
 
+#if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
+static bool cache_filter(const struct lwm2m_obj_path *path,
+			 const struct lwm2m_time_series_elem *element)
+{
+	return element->t >= CACHE_MIN_UNIX_TIME;
+}
+
+static int cache_init(void)
+{
+	for (size_t i = 0; i < ARRAY_SIZE(cached_paths); i++) {
+		int ret = lwm2m_enable_cache(&cached_paths[i], cache_buf[i],
+					     CONFIG_WATERLEVEL_CACHE_ENTRIES);
+
+		if (ret == 0) {
+			ret = lwm2m_set_cache_filter(&cached_paths[i], cache_filter);
+		}
+		if (ret < 0) {
+			LOG_ERR("Cache for path %zu failed (%d)", i, ret);
+			return ret;
+		}
+	}
+	return 0;
+}
+#else
+static int cache_init(void)
+{
+	return 0;
+}
+#endif
+
+/* Largest number of samples that one cached resource holds */
+int lwm2m_client_cached(void)
+{
+	int cached = 0;
+
+#if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
+	ARRAY_FOR_EACH_PTR(cached_paths, p) {
+		int free_slots = lwm2m_cache_free_slots_get(p);
+
+		if (free_slots >= 0) {
+			cached = MAX(cached, CONFIG_WATERLEVEL_CACHE_ENTRIES - free_slots);
+		}
+	}
+#endif
+	return cached;
+}
+
 static void send_cb(enum lwm2m_send_status status)
 {
 	if (status != LWM2M_SEND_STATUS_SUCCESS) {
@@ -191,6 +265,12 @@ static void send_cb(enum lwm2m_send_status status)
 	}
 	task_wdt_feed(delivery_wdt);
 	recovery_delivered();
+
+	if (atomic_get(&backlog)) {
+		struct cmd_msg cmd = {.cmd = APP_CMD_FLUSH};
+
+		(void)zbus_chan_pub(&cmd_chan, &cmd, K_NO_WAIT);
+	}
 }
 
 static void delivery_expired(int channel_id, void *user_data)
@@ -215,6 +295,7 @@ static void report(void)
 	if (send_paths(report_paths, ARRAY_SIZE(report_paths)) == 0) {
 		LOG_INF("Sent %zu resources", ARRAY_SIZE(report_paths));
 	}
+	atomic_set(&backlog, lwm2m_client_cached() > 0);
 }
 
 static void report_config(void)
@@ -379,6 +460,7 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 	struct cfg_msg cfg;
 	k_timepoint_t next_report;
 	k_timepoint_t config_due = sys_timepoint_calc(K_FOREVER);
+	k_timepoint_t flush_due = sys_timepoint_calc(K_FOREVER);
 	int wdt = task_wdt_add(CONFIG_WATERLEVEL_WDT_TIMEOUT_MS, NULL, NULL);
 
 	zbus_chan_read(&cfg_chan, &cfg, K_FOREVER);
@@ -397,7 +479,7 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 	}
 
 	while (true) {
-		k_timepoint_t next = earliest(earliest(next_report, config_due),
+		k_timepoint_t next = earliest(earliest(earliest(next_report, config_due), flush_due),
 					      earliest(link.retry_at,
 						       sys_timepoint_calc(WDT_FEED_PERIOD)));
 
@@ -421,6 +503,10 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 				if (link.registered) {
 					report();
 				}
+			} else if (chan == &cmd_chan && msg.cmd.cmd == APP_CMD_FLUSH) {
+				if (K_TIMEOUT_EQ(sys_timepoint_timeout(flush_due), K_FOREVER)) {
+					flush_due = sys_timepoint_calc(FLUSH_DELAY);
+				}
 			}
 			continue;
 		}
@@ -434,14 +520,24 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 			config_due = sys_timepoint_calc(K_FOREVER);
 			if (link.registered) {
 				report_config();
+				if (lwm2m_client_cached() > 0) {
+					report();
+				}
+			}
+		}
+		if (sys_timepoint_expired(flush_due)) {
+			flush_due = sys_timepoint_calc(K_FOREVER);
+			if (link.registered && link.net_up && lwm2m_client_cached() > 0) {
+				LOG_INF("Flushing %d cached samples", lwm2m_client_cached());
+				report();
 			}
 		}
 		if (sys_timepoint_expired(next_report)) {
 			next_report = sys_timepoint_calc(K_SECONDS(cfg.report_s));
-			if (link.registered) {
+			if (link.registered && link.net_up) {
 				report();
 			} else {
-				LOG_DBG("Not registered, skipping report");
+				LOG_INF("Offline, %d samples cached", lwm2m_client_cached());
 			}
 		}
 	}
@@ -491,6 +587,12 @@ int lwm2m_client_init(uint32_t boots)
 		if (ret < 0) {
 			return ret;
 		}
+	}
+
+	int ret = cache_init();
+
+	if (ret < 0) {
+		return ret;
 	}
 
 	delivery_wdt = task_wdt_add(DELIVERY_TIMEOUT_MS, delivery_expired, NULL);

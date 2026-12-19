@@ -13,13 +13,19 @@
  */
 
 #include <math.h>
+#include <time.h>
 
 #include <zephyr/device.h>
 #include <zephyr/drivers/emul.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/clock.h>
 
 #include <lps28dfw_emul.h>
+
+#if defined(CONFIG_BOARD_NATIVE_SIM)
+#include "native_rtc.h"
+#endif
 
 #include "app.h"
 
@@ -63,7 +69,14 @@ static void apply(void)
 {
 	lps28dfw_emul_set(water_emul, state.water_kpa, state.water_c);
 	lps28dfw_emul_set(air_emul, state.air_kpa, state.air_c);
-	device_set_battery(state.battery, -1);
+
+	/* Each write of 3/0/9 adds a sample to the engine cache */
+	static int last_battery = -1;
+
+	if (state.battery != last_battery) {
+		last_battery = state.battery;
+		device_set_battery(state.battery, -1);
+	}
 }
 
 static void update_profile(void)
@@ -152,8 +165,26 @@ void sim_get(struct sim_state *out)
 	k_mutex_unlock(&sim_lock);
 }
 
+/* The engine cache needs a Unix timestamp; the nRF9160 gets it from the modem */
+static void set_clock_from_host(void)
+{
+#if defined(CONFIG_BOARD_NATIVE_SIM)
+	struct timespec ts;
+	uint64_t sec;
+	uint32_t nsec;
+
+	native_rtc_gettime(RTC_CLOCK_PSEUDOHOSTREALTIME, &nsec, &sec);
+	ts.tv_sec = (time_t)sec;
+	ts.tv_nsec = nsec;
+	if (sys_clock_settime(SYS_CLOCK_REALTIME, &ts) < 0) {
+		LOG_WRN("Cannot set the clock from the host");
+	}
+#endif
+}
+
 int sim_init(void)
 {
+	set_clock_from_host();
 	k_mutex_lock(&sim_lock, K_FOREVER);
 	update_profile();
 	apply();

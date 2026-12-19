@@ -24,6 +24,14 @@ tests:
     extra_configs:
       - CONFIG_UART_NATIVE_PTY_0_ON_STDINOUT=y
       - CONFIG_LWM2M_APP_AUTOSTART=n
+  waterlevel.client.cache:
+    harness: console
+    extra_configs:
+      - CONFIG_LWM2M_APP_SERVER="coap://127.0.0.1:9"
+    harness_config:
+      type: one_line
+      regex:
+        - "Offline, [1-9][0-9]* samples cached"
   waterlevel.client.outage:
     harness: console
     extra_configs:

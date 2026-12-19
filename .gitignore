@@ -9,3 +9,4 @@ twister-out*/
 doc/_build/
 .vscode/
 .idea/
+flash.bin

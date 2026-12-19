@@ -76,6 +76,16 @@ config WATERLEVEL_BURST_HZ
 	  Sensors that support SENSOR_ATTR_SAMPLING_FREQUENCY run at this rate
 	  during a burst and are powered down between samples.
 
+config WATERLEVEL_CACHE_ENTRIES
+	int "Cached samples per resource"
+	default 120
+	depends on LWM2M_RESOURCE_DATA_CACHE_SUPPORT
+	help
+	  Each sampled resource (pressures, temperatures, humidity, battery)
+	  keeps this many timestamped samples (16 B each) for the next Send.
+	  120 covers 2 h at the default sampling interval of 60 s. When the
+	  cache is full, the oldest sample is dropped.
+
 config WATERLEVEL_NET_CONNECT_TIMEOUT_S
 	int "Give up a network connect attempt after this many seconds"
 	default 600

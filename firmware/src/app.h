@@ -47,6 +47,7 @@ void sensors_start(void);
 
 int lwm2m_client_init(uint32_t boots_without_delivery);
 int lwm2m_client_start(const char *endpoint);
+int lwm2m_client_cached(void);
 
 int sim_init(void);
 void sim_set_auto(bool enabled);

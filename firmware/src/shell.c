@@ -134,6 +134,7 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	shell_print(sh, "config: sampling %u s, report %u s, offset %.1f Pa", cfg.sampling_s,
 		    cfg.report_s, cfg.offset_pa);
 	shell_print(sh, "registered: %s", reg.registered ? "yes" : "no");
+	shell_print(sh, "cached: %d samples", lwm2m_client_cached());
 	return 0;
 }
 

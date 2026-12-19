@@ -56,6 +56,8 @@ struct reg_msg {
 
 enum app_cmd {
 	APP_CMD_REPORT_NOW,
+	/* lwm2m -> lwm2m: cached samples are left after an acknowledged Send */
+	APP_CMD_FLUSH,
 };
 
 /* shell -> lwm2m */
