@@ -210,10 +210,29 @@ this strategy:
    24 h. An acknowledged Send sets the counter to 0.
 #. The delivery watchdog resets the device after 24 h without delivered data.
 
-The device continues to sample during an outage. These items are planned:
+The device continues to sample during an outage. The LwM2M engine cache
+(``CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT``) keeps each sample of the
+pressures, temperatures, humidity, and battery resources with its Unix
+timestamp, ``CONFIG_WATERLEVEL_CACHE_ENTRIES`` samples per resource (default
+120, 2 h at 60 s, about 13 KB). When the cache is full, the oldest sample is
+dropped. Each Send carries the cached samples as SenML CBOR time series, so
+the server stores them with their sampling time:
 
-- A RAM buffer of at most 10 KB keeps the samples of an outage and the
-  device sends them with time stamps after the next registration.
+- The device sends only while it is registered and the network is up.
+- After a registration, the device sends the cached samples immediately.
+- A Send holds at most ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS`` (128) records.
+  The engine splits a larger backlog into several smaller messages. If
+  samples remain after the engine message pool is used up, the device sends
+  again 1 s after the next acknowledgement.
+- The cache rejects samples before the first time sync (timestamp before
+  November 2023). These values are only in the next Send, without timestamp.
+
+The cache is in RAM, so a reset loses it. The engine removes samples from the
+cache when it encodes a message, so a Send without acknowledgement also loses
+its samples.
+
+This item is planned:
+
 - With firmware updates, MCUboot boots a new image in test mode. The device
   confirms the image only after the first acknowledged Send. A reset by a
   watchdog before the confirmation makes MCUboot revert to the previous
@@ -339,6 +358,9 @@ Kconfig Options
      - ``24``
      - Reset after this time without an acknowledged Send, range 1 to
        720 h.
+   * - ``CONFIG_WATERLEVEL_CACHE_ENTRIES``
+     - ``120``
+     - Cached samples per resource (16 B each) for the next Send.
    * - ``CONFIG_WATERLEVEL_SIM``
      - ``y`` with ``CONFIG_EMUL``
      - Simulation profile (``src/sim.c``) and the simulation shell
@@ -383,7 +405,7 @@ also enabled. The commands ``auto``, ``set-pressure``, ``set-depth`` and
      - Set the battery level (``3/0/9``), 0 to 100 %. Sets auto mode to off.
    * - ``waterlevel status``
      - Show the simulation values, the last sample, the values of object
-       42769 and the registration state.
+       42769, the registration state and the number of cached samples.
    * - ``waterlevel send``
      - Send the report resources now. Fails if the client is not
        registered.
@@ -409,10 +431,23 @@ Thingy:91
   ``urn:imei:<IMEI>`` (``CONFIG_LWM2M_APP_ID_FROM_IMEI``). If the
   modem cannot read the IMEI, the endpoint is ``waterlevel-thingy91``.
 - **Logs and shell:** UART0 at 115200 baud, on the first USB serial port of
-  the Thingy:91 (for example ``/dev/ttyACM0``). The log also goes to RTT.
+  the Thingy:91 (for example ``/dev/ttyACM0``).
 - **Modem shell:** ``at <command>`` sends an AT command to the modem, for
   example ``at AT+CEREG?``. ``at events_enable`` prints the modem
   notifications.
+
+- **Low power:** LTE PSM (requested periodic TAU 3 h, active time 10 s),
+  LwM2M Queue Mode (``UQ``, online for 10 s after the last message), and a
+  registration lifetime of 3600 s. In Queue Mode, the client sends a
+  registration update before the first message after a sleep period.
+- **Unused peripherals:** ``spi3`` with the ADXL362 and ADXL372
+  accelerometers is disabled.
+- **Field build:** ``overlay-lowpower.conf`` removes UART, shell, and
+  logging, and silences the TF-M log:
+
+  .. code-block:: console
+
+     host:~/workspace$ west build -p -b thingy91/nrf9160/ns -d build-thingy91-lp waterlevel_monitor/firmware -- -DEXTRA_CONF_FILE=overlay-lowpower.conf
 
 - **Battery:** The board initialises the ADP5360 fuel gauge. The firmware
   reads the level and voltage with the NCS ``adp536x`` library at each
@@ -437,19 +472,30 @@ The build contains MCUboot (``mcuboot/zephyr/zephyr.hex``) and the signed
 application with TF-M (``firmware/zephyr/zephyr.signed.hex``). Flash them
 with probe-rs through an external SWD probe, for example the debug output of a
 Nordic development kit, connected to the SWD connector of the Thingy:91. Set
-the switch SW2 of the Thingy:91 to nRF91. The first flash erases the factory
-bootloader:
+the switch SW2 of the Thingy:91 to nRF91.
+
+Flash the signed application with west:
+
+.. code-block:: console
+
+   host:~/workspace$ west flash -d build-thingy91 -r probe-rs --domain firmware --reset
+
+The Thingy:91 board files do not configure a probe-rs runner, so
+``firmware/CMakeLists.txt`` adds one with ``--chip=nRF9160_xxAA`` and
+``--speed=1000``. This runner is available only in the ``firmware`` domain,
+not in the ``mcuboot`` domain, so ``--domain firmware`` is necessary.
+
+The first flash erases the factory bootloader. Flash MCUboot with probe-rs
+directly, then flash the application with west as above:
 
 .. code-block:: console
 
    host:~/workspace$ probe-rs erase --chip nRF9160_xxAA
    host:~/workspace$ probe-rs download --chip nRF9160_xxAA --binary-format hex build-thingy91/mcuboot/zephyr/zephyr.hex
-   host:~/workspace$ probe-rs download --chip nRF9160_xxAA --binary-format hex build-thingy91/firmware/zephyr/zephyr.signed.hex
-   host:~/workspace$ probe-rs reset --chip nRF9160_xxAA
 
 For later updates, flash only the signed application. probe-rs cannot detect
-the nRF9160 automatically, so each command needs ``--chip``. If SWD reads
-fail with parity errors, lower the speed with ``--speed 1000``.
+the nRF9160 automatically, so each probe-rs command needs ``--chip``. If SWD
+reads fail with parity errors, lower the speed with ``--speed 400``.
 
 Emulator
 --------
