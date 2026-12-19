@@ -32,3 +32,16 @@
 air_sensor: &bme680 {
 	zephyr,deferred-init;
 };
+
+/* The ADXL362 and ADXL372 accelerometers are not used */
+&spi3 {
+	status = "disabled";
+};
+
+&adxl362 {
+	status = "disabled";
+};
+
+&adxl372 {
+	status = "disabled";
+};
