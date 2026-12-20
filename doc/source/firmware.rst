@@ -42,9 +42,21 @@ LwM2M Objects
        and then resets the device.
    * - ``4/0``
      - Connectivity monitoring (Thingy:91 only), filled by the NCS
-       ``lwm2m_client_utils`` library: radio signal strength
-       (``4/0/2``), cell ID (``4/0/8``), IP address, APN and other
-       radio values.
+       ``lwm2m_client_utils`` library and ``modem_info``: network bearer
+       (``4/0/0``), Reference Signal Received Power (RSRP, ``4/0/2``),
+       Reference Signal Received Quality (RSRQ, ``4/0/3``), IP address
+       (``4/0/4/0``), Access Point Name (APN, ``4/0/7/0``), cell ID
+       (``4/0/8``), Serving Mobile Network Code (SMNC, ``4/0/9``), Serving
+       Mobile Country Code (SMCC, ``4/0/10``), Signal-to-Noise Ratio (SNR,
+       ``4/0/11``) and Tracking Area Code (TAC, ``4/0/12``).
+   * - ``5/0``
+     - Firmware update over HTTPS Pull (Thingy:91 only, ``src/fota.c``).
+       The server writes the package URI to ``5/0/1``, the device downloads
+       the signed image to MCUboot slot 1 with ``fota_download`` and pushes
+       state transitions on ``5/0/3`` and ``5/0/5`` with LwM2M Send. Execute
+       on ``5/0/2`` schedules an MCUboot test swap and resets the device.
+       When ``CONFIG_MODEM_KEY_MGMT`` is enabled, only ``https://`` URIs are
+       accepted.
    * - ``3323/0``
      - Water pressure at the tank bottom, kPa, application type ``water``,
        range 26 to 406 kPa.
@@ -92,12 +104,18 @@ these resources with the LwM2M Send operation:
    * - ``3/0/7/0``
      - Thingy:91
      - Battery voltage, mV.
-   * - ``4/0/2``, ``4/0/8``
+   * - ``4/0/2``, ``4/0/3``, ``4/0/8``, ``4/0/11``
      - Thingy:91
-     - Radio signal strength (dBm) and cell ID.
+     - Radio signal strength (RSRP, dBm), link quality (RSRQ, dB), cell ID
+       and signal-to-noise ratio (SNR, dB).
 
-After each registration and each write to object 42769, the device also sends
-``42769/0/0``, ``42769/0/1`` and ``42769/0/2``.
+After each full registration, the device sends ``42769/0/0``, ``42769/0/1``
+and ``42769/0/2``; on the Thingy:91, the same Send carries ``4/0/0``,
+``4/0/4/0``, ``4/0/7/0``, ``4/0/9``, ``4/0/10`` and ``4/0/12``. After each
+write to object 42769, the device sends ``42769/0/0``, ``42769/0/1`` and
+``42769/0/2``. The firmware reads ``4/0/3`` and ``4/0/11`` from the modem
+registers after registration and after each acknowledged Send, while the
+radio is already active, so it causes no extra radio wake-ups.
 
 Architecture
 ............
@@ -151,14 +169,16 @@ and uses the median:
   data rate to ``CONFIG_WATERLEVEL_BURST_HZ`` (25 Hz), reads
   ``CONFIG_WATERLEVEL_WATER_OVERSAMPLES`` (10) values in approximately
   0.5 s and sets the sensor back to power-down.
-- **Air sensor:** ``CONFIG_WATERLEVEL_AIR_OVERSAMPLES`` (5) readings. The
-  BME680 has no runtime data rate, so each reading is a forced measurement
-  with the oversampling of the driver Kconfig options.
+- **Air sensor:** ``CONFIG_WATERLEVEL_AIR_OVERSAMPLES`` readings (5 by
+  default, 1 on the Thingy:91). The BME680 has no runtime data rate, so each
+  reading is a forced measurement with the oversampling of the driver Kconfig
+  options. After initialisation, the firmware disables the BME680 gas heater
+  over I2C to prevent self-heating and save power.
 
 A sample is valid if more than half of the readings succeed. The sensor
-nodes have ``zephyr,deferred-init``. If a sensor is not available at boot,
-the sensors active object tries to initialise it again every 10 s, and the
-other parts of the application continue to operate.
+nodes have ``zephyr,deferred-init``. The sensors active object initialises
+them once at startup; if initialisation fails, the delivery watchdog resets
+the device when no data is delivered.
 
 Persistence
 ...........
@@ -186,9 +206,12 @@ are implemented:
   ``CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H`` (24 h), it resets. The reset
   clears a stuck modem, network stack or registration state.
 
-No configuration value can disable a watchdog, and the device rejects
-interval values outside 1 to 86400 s, so a remote write cannot stop the
-recovery.
+No configuration value can disable a watchdog. The device rejects sampling
+intervals outside 1 to 86400 s and report intervals above half of
+``CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H`` (43200 s at the default 24 h), so a
+remote write cannot stop recovery or cause false delivery-watchdog resets.
+On the Thingy:91, ``CONFIG_RESET_ON_FATAL_ERROR`` also resets the device on
+a fatal kernel error.
 
 For long LTE or server outages (hours to days), the LwM2M active object uses
 this strategy:
@@ -212,15 +235,17 @@ this strategy:
 
 The device continues to sample during an outage. The LwM2M engine cache
 (``CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT``) keeps each sample of the
-pressures, temperatures, humidity, and battery resources with its Unix
-timestamp, ``CONFIG_WATERLEVEL_CACHE_ENTRIES`` samples per resource (default
-120, 2 h at 60 s, about 13 KB). When the cache is full, the oldest sample is
-dropped. Each Send carries the cached samples as SenML CBOR time series, so
-the server stores them with their sampling time:
+water pressure, air pressure, air temperature and air humidity resources
+with its Unix timestamp, ``CONFIG_WATERLEVEL_CACHE_ENTRIES`` samples per
+resource (default 120, 2 h at 60 s, about 7.7 KB). Water temperature,
+battery and cellular resources are not cached and are sent once per report
+interval with their latest value. When the cache is full, the oldest sample
+is dropped. Each Send carries the cached samples as SenML CBOR time series,
+so the server stores them with their sampling time:
 
 - The device sends only while it is registered and the network is up.
 - After a registration, the device sends the cached samples immediately.
-- A Send holds at most ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS`` (128) records.
+- A Send holds at most ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS`` (80) records.
   The engine splits a larger backlog into several smaller messages. If
   samples remain after the engine message pool is used up, the device sends
   again 1 s after the next acknowledgement.
@@ -231,12 +256,11 @@ The cache is in RAM, so a reset loses it. The engine removes samples from the
 cache when it encodes a message, so a Send without acknowledgement also loses
 its samples.
 
-This item is planned:
-
-- With firmware updates, MCUboot boots a new image in test mode. The device
-  confirms the image only after the first acknowledged Send. A reset by a
-  watchdog before the confirmation makes MCUboot revert to the previous
-  image.
+- **Firmware update rollback:** MCUboot boots a new image in test mode.
+  The device confirms the image only after the first acknowledged Send
+  (``boot_write_img_confirmed()``) and then sends ``5/0/3=0`` and
+  ``5/0/5=1``. If a watchdog resets the device before confirmation, MCUboot
+  reverts to the previous image.
 
 Object 42769 Resources
 ......................
@@ -265,8 +289,9 @@ implements it in the firmware.
      - Report Interval
      - RW
      - Unsigned Integer
-     - 1..86400 s
-     - Interval between two Send operations. Default
+     - 1..43200 s
+     - Interval between two Send operations (capped at half of
+       ``CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H``). Default
        ``CONFIG_WATERLEVEL_REPORT_INTERVAL``.
    * - 2
      - Pressure Zero Offset
@@ -276,7 +301,8 @@ implements it in the firmware.
      - Calibration offset that the device adds to the water pressure
        (``3323/0``) before it reports the value. Default 0.
 
-The device rejects values outside 1..86400 s for resources 0 and 1. It sends
+The device rejects values outside 1..86400 s for resource 0 and above half
+of the delivery timeout for resource 1. It sends
 the three resources of object 42769 after each registration and after each
 write, so the server shows the values that the device uses. The values are
 persistent (see Persistence above).
@@ -323,6 +349,10 @@ Kconfig Options
    * - ``CONFIG_LWM2M_APP_FIRMWARE_VERSION``
      - ``v1.0.0``
      - Value of ``3/0/3``.
+   * - ``CONFIG_WATERLEVEL_FOTA_SEC_TAG``
+     - ``42769``
+     - Base modem security tag for embedded HTTPS root CAs (this tag and
+       ``+1`` hold ISRG Root X1 and X2).
    * - ``CONFIG_WATERLEVEL_SAMPLING_INTERVAL``
      - ``60``
      - Default of ``42769/0/0`` in seconds, range 1 to 86400.
@@ -447,7 +477,7 @@ Thingy:91
 
   .. code-block:: console
 
-     host:~/workspace$ west build -p -b thingy91/nrf9160/ns -d build-thingy91-lp waterlevel_monitor/firmware -- -DEXTRA_CONF_FILE=overlay-lowpower.conf
+     host:~/workspace$ west build -p -b thingy91/nrf9160/ns -d build-thingy91-lp waterlevel_monitor/firmware -- -Dfirmware_EXTRA_CONF_FILE=overlay-lowpower.conf
 
 - **Battery:** The board initialises the ADP5360 fuel gauge. The firmware
   reads the level and voltage with the NCS ``adp536x`` library at each
@@ -455,7 +485,18 @@ Thingy:91
 - **Device time:** The NCS ``date_time`` library gets the network time
   from the modem after the LTE attach.
 - **Watchdog:** The nRF9160 hardware watchdog (``wdt0``, alias
-  ``watchdog0``) is the fallback of the task watchdog.
+  ``watchdog0``) is the fallback of the task watchdog, with a 10 s minimum
+  timeout and 2 s fallback delay so flash page erases during FOTA do not
+  trigger a reset.
+- **FOTA:** ``src/fota.c`` implements LwM2M object ``5/0`` over HTTPS Pull
+  using NCS ``fota_download`` and ``dfu_target_mcuboot`` (1536 B range
+  requests, 5 socket retries, auto-schedule disabled until ``5/0/2``). Failed
+  Object 5 state Sends retry up to 5 times every 5 s. At
+  boot, before the LTE link starts, the firmware provisions the embedded
+  Let's Encrypt root CAs (``certs/isrg_root_x1.pem`` and
+  ``certs/isrg_root_x2.pem``) into modem security tags
+  ``CONFIG_WATERLEVEL_FOTA_SEC_TAG`` and ``+1`` if missing or changed. Upload
+  ``build-thingy91/firmware/zephyr/zephyr.signed.bin`` to flownexus.
 
 The NCS connectivity monitoring code also tries to write the modem firmware
 version to ``3/0/3``. The application keeps its own version there, so the
@@ -470,32 +511,21 @@ Build the firmware:
 
 The build contains MCUboot (``mcuboot/zephyr/zephyr.hex``) and the signed
 application with TF-M (``firmware/zephyr/zephyr.signed.hex``). Flash them
-with probe-rs through an external SWD probe, for example the debug output of a
-Nordic development kit, connected to the SWD connector of the Thingy:91. Set
-the switch SW2 of the Thingy:91 to nRF91.
+with J-Link through an external 1.8 V SWD probe, for example the debug output
+of a Nordic development kit, connected to the SWD connector of the Thingy:91.
+Set switch SW2 of the Thingy:91 to nRF91.
 
-Flash the signed application with west:
-
-.. code-block:: console
-
-   host:~/workspace$ west flash -d build-thingy91 -r probe-rs --domain firmware --reset
-
-The Thingy:91 board files do not configure a probe-rs runner, so
-``firmware/CMakeLists.txt`` adds one with ``--chip=nRF9160_xxAA`` and
-``--speed=1000``. This runner is available only in the ``firmware`` domain,
-not in the ``mcuboot`` domain, so ``--domain firmware`` is necessary.
-
-The first flash erases the factory bootloader. Flash MCUboot with probe-rs
-directly, then flash the application with west as above:
+For the first flash, flash both MCUboot and the signed application:
 
 .. code-block:: console
 
-   host:~/workspace$ probe-rs erase --chip nRF9160_xxAA
-   host:~/workspace$ probe-rs download --chip nRF9160_xxAA --binary-format hex build-thingy91/mcuboot/zephyr/zephyr.hex
+   host:~/workspace$ west flash -d build-thingy91 -r jlink
 
-For later updates, flash only the signed application. probe-rs cannot detect
-the nRF9160 automatically, so each probe-rs command needs ``--chip``. If SWD
-reads fail with parity errors, lower the speed with ``--speed 400``.
+For later updates, flash only the signed application:
+
+.. code-block:: console
+
+   host:~/workspace$ west flash -d build-thingy91 -r jlink --domain firmware -- --speed=1000
 
 Emulator
 --------
@@ -566,5 +596,10 @@ The Twister tests are:
   first sample has plausible values.
 - **waterlevel.client.shell:** Runs ``test_shell.yml`` without autostart, with
   the shell on stdin and stdout.
+- **waterlevel.client.cache:** Checks offline caching and ring-buffer wrap.
+- **waterlevel.client.outage:** Checks the connection back-off sequence
+  against a closed port.
 - **waterlevel.drivers.lps28dfw_emul:** Reads values back through the sensor
   API after it sets them in the emulator.
+- **waterlevel.persistence:** Checks object 42769 validation, NVS persistence,
+  corrupt-record handling, reset and the recovery boot counter.
