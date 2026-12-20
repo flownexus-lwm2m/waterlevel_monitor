@@ -28,10 +28,13 @@ tests:
     harness: console
     extra_configs:
       - CONFIG_LWM2M_APP_SERVER="coap://127.0.0.1:9"
+      - CONFIG_WATERLEVEL_SAMPLING_INTERVAL=1
+      - CONFIG_WATERLEVEL_REPORT_INTERVAL=6
+      - CONFIG_WATERLEVEL_CACHE_ENTRIES=3
     harness_config:
       type: one_line
       regex:
-        - "Offline, [1-9][0-9]* samples cached"
+        - "Offline, 3 samples cached"
   waterlevel.client.outage:
     harness: console
     extra_configs:

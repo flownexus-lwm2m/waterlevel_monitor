@@ -1,0 +1,9 @@
+tests:
+  waterlevel.persistence:
+    tags:
+      - lwm2m
+      - settings
+    platform_allow:
+      - native_sim/native/64
+    integration_platforms:
+      - native_sim/native/64
