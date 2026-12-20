@@ -395,7 +395,7 @@ flownexus API and persistence after a reset, Execute on <code class="docutils li
 <li><p>Hardware</p></li>
 </ol>
 </td>
-<td><p>Thingy:91, Twister <code class="docutils literal notranslate"><span class="pre">--device-testing</span></code> with the probe-rs runner,
+<td><p>Thingy:91, Twister <code class="docutils literal notranslate"><span class="pre">--device-testing</span></code> with the jlink runner,
 pytest on the UART shell</p></td>
 <td><p>Sensor plausibility (water and air pressure within the offset when dry,
 temperatures in range), I2C at 100 kHz, battery values from the
@@ -417,14 +417,16 @@ update.</p></td>
 <section id="status">
 <h2>Status<a class="headerlink" href="#status" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><strong>Level 1:</strong> <code class="docutils literal notranslate"><span class="pre">firmware/sample.yaml</span></code> has boot, shell, outage and
-build-only tests. The outage test points the client to a closed port and
-checks the back-off sequence. <code class="docutils literal notranslate"><span class="pre">firmware/tests/lps28dfw_emul</span></code> tests the emulator and the
-driver in both full-scale modes.</p></li>
+<li><p><strong>Level 1:</strong> <code class="docutils literal notranslate"><span class="pre">firmware/sample.yaml</span></code> has boot, shell, cache (offline ring
+buffer fill and wrap), outage (back-off against a closed port) and
+build-only tests. <code class="docutils literal notranslate"><span class="pre">firmware/tests/lps28dfw_emul</span></code> tests the emulator and
+the driver in both full-scale modes. <code class="docutils literal notranslate"><span class="pre">firmware/tests/persistence</span></code> tests
+object 42769 validation, NVS persistence, corrupt-record handling, factory
+reset and the recovery boot counter.</p></li>
 <li><p><strong>Level 2:</strong> Planned. The tests use the harness in
 <code class="docutils literal notranslate"><span class="pre">flownexus/devtools/zephyr/e2e</span></code>, which starts an isolated stack
 (database, Valkey, Leshan) for each run.</p></li>
-<li><p><strong>Level 3:</strong> Planned. The hardware map names the probe-rs runner and the
+<li><p><strong>Level 3:</strong> Planned. The hardware map names the jlink runner and the
 UART of the Thingy:91.</p></li>
 <li><p><strong>Level 4:</strong> Planned. <code class="docutils literal notranslate"><span class="pre">flownexus/devtools/zephyr/e2e/test_fota_renode.py</span></code>
 is the template for the firmware update test.</p></li>

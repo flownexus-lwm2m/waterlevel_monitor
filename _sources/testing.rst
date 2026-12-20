@@ -33,7 +33,7 @@ goes to the hardware levels.
        flownexus API and persistence after a reset, Execute on ``3/0/4`` and
        ``3/0/5``.
    * - 3. Hardware
-     - Thingy:91, Twister ``--device-testing`` with the probe-rs runner,
+     - Thingy:91, Twister ``--device-testing`` with the jlink runner,
        pytest on the UART shell
      - Sensor plausibility (water and air pressure within the offset when dry,
        temperatures in range), I2C at 100 kHz, battery values from the
@@ -48,14 +48,16 @@ goes to the hardware levels.
 Status
 ------
 
-- **Level 1:** ``firmware/sample.yaml`` has boot, shell, outage and
-  build-only tests. The outage test points the client to a closed port and
-  checks the back-off sequence. ``firmware/tests/lps28dfw_emul`` tests the emulator and the
-  driver in both full-scale modes.
+- **Level 1:** ``firmware/sample.yaml`` has boot, shell, cache (offline ring
+  buffer fill and wrap), outage (back-off against a closed port) and
+  build-only tests. ``firmware/tests/lps28dfw_emul`` tests the emulator and
+  the driver in both full-scale modes. ``firmware/tests/persistence`` tests
+  object 42769 validation, NVS persistence, corrupt-record handling, factory
+  reset and the recovery boot counter.
 - **Level 2:** Planned. The tests use the harness in
   ``flownexus/devtools/zephyr/e2e``, which starts an isolated stack
   (database, Valkey, Leshan) for each run.
-- **Level 3:** Planned. The hardware map names the probe-rs runner and the
+- **Level 3:** Planned. The hardware map names the jlink runner and the
   UART of the Thingy:91.
 - **Level 4:** Planned. ``flownexus/devtools/zephyr/e2e/test_fota_renode.py``
   is the template for the firmware update test.

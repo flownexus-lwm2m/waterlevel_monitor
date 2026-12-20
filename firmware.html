@@ -405,28 +405,41 @@ and then resets the device.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">4/0</span></code></p></td>
 <td><p>Connectivity monitoring (Thingy:91 only), filled by the NCS
-<code class="docutils literal notranslate"><span class="pre">lwm2m_client_utils</span></code> library: radio signal strength
-(<code class="docutils literal notranslate"><span class="pre">4/0/2</span></code>), cell ID (<code class="docutils literal notranslate"><span class="pre">4/0/8</span></code>), IP address, APN and other
-radio values.</p></td>
+<code class="docutils literal notranslate"><span class="pre">lwm2m_client_utils</span></code> library and <code class="docutils literal notranslate"><span class="pre">modem_info</span></code>: network bearer
+(<code class="docutils literal notranslate"><span class="pre">4/0/0</span></code>), Reference Signal Received Power (RSRP, <code class="docutils literal notranslate"><span class="pre">4/0/2</span></code>),
+Reference Signal Received Quality (RSRQ, <code class="docutils literal notranslate"><span class="pre">4/0/3</span></code>), IP address
+(<code class="docutils literal notranslate"><span class="pre">4/0/4/0</span></code>), Access Point Name (APN, <code class="docutils literal notranslate"><span class="pre">4/0/7/0</span></code>), cell ID
+(<code class="docutils literal notranslate"><span class="pre">4/0/8</span></code>), Serving Mobile Network Code (SMNC, <code class="docutils literal notranslate"><span class="pre">4/0/9</span></code>), Serving
+Mobile Country Code (SMCC, <code class="docutils literal notranslate"><span class="pre">4/0/10</span></code>), Signal-to-Noise Ratio (SNR,
+<code class="docutils literal notranslate"><span class="pre">4/0/11</span></code>) and Tracking Area Code (TAC, <code class="docutils literal notranslate"><span class="pre">4/0/12</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3323/0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">5/0</span></code></p></td>
+<td><p>Firmware update over HTTPS Pull (Thingy:91 only, <code class="docutils literal notranslate"><span class="pre">src/fota.c</span></code>).
+The server writes the package URI to <code class="docutils literal notranslate"><span class="pre">5/0/1</span></code>, the device downloads
+the signed image to MCUboot slot 1 with <code class="docutils literal notranslate"><span class="pre">fota_download</span></code> and pushes
+state transitions on <code class="docutils literal notranslate"><span class="pre">5/0/3</span></code> and <code class="docutils literal notranslate"><span class="pre">5/0/5</span></code> with LwM2M Send. Execute
+on <code class="docutils literal notranslate"><span class="pre">5/0/2</span></code> schedules an MCUboot test swap and resets the device.
+When <code class="docutils literal notranslate"><span class="pre">CONFIG_MODEM_KEY_MGMT</span></code> is enabled, only <code class="docutils literal notranslate"><span class="pre">https://</span></code> URIs are
+accepted.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3323/0</span></code></p></td>
 <td><p>Water pressure at the tank bottom, kPa, application type <code class="docutils literal notranslate"><span class="pre">water</span></code>,
 range 26 to 406 kPa.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3323/1</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3323/1</span></code></p></td>
 <td><p>Ambient air pressure, kPa, application type <code class="docutils literal notranslate"><span class="pre">ambient</span></code>, range 26 to
 126 kPa.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3303/0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3303/0</span></code></p></td>
 <td><p>Water temperature from the water sensor, Celsius, range −40 to 85 °C.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3303/1</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3303/1</span></code></p></td>
 <td><p>Air temperature from the air sensor, Celsius, range −40 to 85 °C.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">3304/0</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">3304/0</span></code></p></td>
 <td><p>Air humidity from the BME680, %RH, range 0 to 100 (Thingy:91 only).</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">42769/0</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">42769/0</span></code></p></td>
 <td><p>Waterlevel Sampler Config (custom object, single instance).</p></td>
 </tr>
 </tbody>
@@ -473,15 +486,21 @@ these resources with the LwM2M Send operation:</p>
 <td><p>Thingy:91</p></td>
 <td><p>Battery voltage, mV.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">4/0/2</span></code>, <code class="docutils literal notranslate"><span class="pre">4/0/8</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">4/0/2</span></code>, <code class="docutils literal notranslate"><span class="pre">4/0/3</span></code>, <code class="docutils literal notranslate"><span class="pre">4/0/8</span></code>, <code class="docutils literal notranslate"><span class="pre">4/0/11</span></code></p></td>
 <td><p>Thingy:91</p></td>
-<td><p>Radio signal strength (dBm) and cell ID.</p></td>
+<td><p>Radio signal strength (RSRP, dBm), link quality (RSRQ, dB), cell ID
+and signal-to-noise ratio (SNR, dB).</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>After each registration and each write to object 42769, the device also sends
-<code class="docutils literal notranslate"><span class="pre">42769/0/0</span></code>, <code class="docutils literal notranslate"><span class="pre">42769/0/1</span></code> and <code class="docutils literal notranslate"><span class="pre">42769/0/2</span></code>.</p>
+<p>After each full registration, the device sends <code class="docutils literal notranslate"><span class="pre">42769/0/0</span></code>, <code class="docutils literal notranslate"><span class="pre">42769/0/1</span></code>
+and <code class="docutils literal notranslate"><span class="pre">42769/0/2</span></code>; on the Thingy:91, the same Send carries <code class="docutils literal notranslate"><span class="pre">4/0/0</span></code>,
+<code class="docutils literal notranslate"><span class="pre">4/0/4/0</span></code>, <code class="docutils literal notranslate"><span class="pre">4/0/7/0</span></code>, <code class="docutils literal notranslate"><span class="pre">4/0/9</span></code>, <code class="docutils literal notranslate"><span class="pre">4/0/10</span></code> and <code class="docutils literal notranslate"><span class="pre">4/0/12</span></code>. After each
+write to object 42769, the device sends <code class="docutils literal notranslate"><span class="pre">42769/0/0</span></code>, <code class="docutils literal notranslate"><span class="pre">42769/0/1</span></code> and
+<code class="docutils literal notranslate"><span class="pre">42769/0/2</span></code>. The firmware reads <code class="docutils literal notranslate"><span class="pre">4/0/3</span></code> and <code class="docutils literal notranslate"><span class="pre">4/0/11</span></code> from the modem
+registers after registration and after each acknowledged Send, while the
+radio is already active, so it causes no extra radio wake-ups.</p>
 <section id="architecture">
 <h3>Architecture<a class="headerlink" href="#architecture" title="Link to this heading">#</a></h3>
 <p>The application uses two active objects. Each is a thread that waits on a
@@ -544,14 +563,16 @@ and 64× hardware averaging. For each sample, the firmware sets the output
 data rate to <code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_BURST_HZ</span></code> (25 Hz), reads
 <code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_WATER_OVERSAMPLES</span></code> (10) values in approximately
 0.5 s and sets the sensor back to power-down.</p></li>
-<li><p><strong>Air sensor:</strong> <code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_AIR_OVERSAMPLES</span></code> (5) readings. The
-BME680 has no runtime data rate, so each reading is a forced measurement
-with the oversampling of the driver Kconfig options.</p></li>
+<li><p><strong>Air sensor:</strong> <code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_AIR_OVERSAMPLES</span></code> readings (5 by
+default, 1 on the Thingy:91). The BME680 has no runtime data rate, so each
+reading is a forced measurement with the oversampling of the driver Kconfig
+options. After initialisation, the firmware disables the BME680 gas heater
+over I2C to prevent self-heating and save power.</p></li>
 </ul>
 <p>A sample is valid if more than half of the readings succeed. The sensor
-nodes have <code class="docutils literal notranslate"><span class="pre">zephyr,deferred-init</span></code>. If a sensor is not available at boot,
-the sensors active object tries to initialise it again every 10 s, and the
-other parts of the application continue to operate.</p>
+nodes have <code class="docutils literal notranslate"><span class="pre">zephyr,deferred-init</span></code>. The sensors active object initialises
+them once at startup; if initialisation fails, the delivery watchdog resets
+the device when no data is delivered.</p>
 </section>
 <section id="persistence">
 <h3>Persistence<a class="headerlink" href="#persistence" title="Link to this heading">#</a></h3>
@@ -575,9 +596,12 @@ LwM2M Send feeds. If the device delivers no data for
 <code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H</span></code> (24 h), it resets. The reset
 clears a stuck modem, network stack or registration state.</p></li>
 </ul>
-<p>No configuration value can disable a watchdog, and the device rejects
-interval values outside 1 to 86400 s, so a remote write cannot stop the
-recovery.</p>
+<p>No configuration value can disable a watchdog. The device rejects sampling
+intervals outside 1 to 86400 s and report intervals above half of
+<code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H</span></code> (43200 s at the default 24 h), so a
+remote write cannot stop recovery or cause false delivery-watchdog resets.
+On the Thingy:91, <code class="docutils literal notranslate"><span class="pre">CONFIG_RESET_ON_FATAL_ERROR</span></code> also resets the device on
+a fatal kernel error.</p>
 <p>For long LTE or server outages (hours to days), the LwM2M active object uses
 this strategy:</p>
 <ol class="arabic simple">
@@ -598,14 +622,34 @@ maximum, so the device makes one attempt at boot and then one attempt each
 24 h. An acknowledged Send sets the counter to 0.</p></li>
 <li><p>The delivery watchdog resets the device after 24 h without delivered data.</p></li>
 </ol>
-<p>The device continues to sample during an outage. These items are planned:</p>
+<p>The device continues to sample during an outage. The LwM2M engine cache
+(<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT</span></code>) keeps each sample of the
+water pressure, air pressure, air temperature and air humidity resources
+with its Unix timestamp, <code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_CACHE_ENTRIES</span></code> samples per
+resource (default 120, 2 h at 60 s, about 7.7 KB). Water temperature,
+battery and cellular resources are not cached and are sent once per report
+interval with their latest value. When the cache is full, the oldest sample
+is dropped. Each Send carries the cached samples as SenML CBOR time series,
+so the server stores them with their sampling time:</p>
 <ul class="simple">
-<li><p>A RAM buffer of at most 10 KB keeps the samples of an outage and the
-device sends them with time stamps after the next registration.</p></li>
-<li><p>With firmware updates, MCUboot boots a new image in test mode. The device
-confirms the image only after the first acknowledged Send. A reset by a
-watchdog before the confirmation makes MCUboot revert to the previous
-image.</p></li>
+<li><p>The device sends only while it is registered and the network is up.</p></li>
+<li><p>After a registration, the device sends the cached samples immediately.</p></li>
+<li><p>A Send holds at most <code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_RW_SENML_CBOR_RECORDS</span></code> (80) records.
+The engine splits a larger backlog into several smaller messages. If
+samples remain after the engine message pool is used up, the device sends
+again 1 s after the next acknowledgement.</p></li>
+<li><p>The cache rejects samples before the first time sync (timestamp before
+November 2023). These values are only in the next Send, without timestamp.</p></li>
+</ul>
+<p>The cache is in RAM, so a reset loses it. The engine removes samples from the
+cache when it encodes a message, so a Send without acknowledgement also loses
+its samples.</p>
+<ul class="simple">
+<li><p><strong>Firmware update rollback:</strong> MCUboot boots a new image in test mode.
+The device confirms the image only after the first acknowledged Send
+(<code class="docutils literal notranslate"><span class="pre">boot_write_img_confirmed()</span></code>) and then sends <code class="docutils literal notranslate"><span class="pre">5/0/3=0</span></code> and
+<code class="docutils literal notranslate"><span class="pre">5/0/5=1</span></code>. If a watchdog resets the device before confirmation, MCUboot
+reverts to the previous image.</p></li>
 </ul>
 </section>
 <section id="object-42769-resources">
@@ -643,8 +687,9 @@ implements it in the firmware.</p>
 <td><p>Report Interval</p></td>
 <td><p>RW</p></td>
 <td><p>Unsigned Integer</p></td>
-<td><p>1..86400 s</p></td>
-<td><p>Interval between two Send operations. Default
+<td><p>1..43200 s</p></td>
+<td><p>Interval between two Send operations (capped at half of
+<code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H</span></code>). Default
 <code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_REPORT_INTERVAL</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>2</p></td>
@@ -658,7 +703,8 @@ implements it in the firmware.</p>
 </tbody>
 </table>
 </div>
-<p>The device rejects values outside 1..86400 s for resources 0 and 1. It sends
+<p>The device rejects values outside 1..86400 s for resource 0 and above half
+of the delivery timeout for resource 1. It sends
 the three resources of object 42769 after each registration and after each
 write, so the server shows the values that the device uses. The values are
 persistent (see Persistence above).</p>
@@ -709,54 +755,63 @@ block in 32769 to 42768.</p>
 reports the network as connected.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_FIRMWARE_VERSION</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">v1.0.0</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">v1.1.0</span></code></p></td>
 <td><p>Value of <code class="docutils literal notranslate"><span class="pre">3/0/3</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_SAMPLING_INTERVAL</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_FOTA_SEC_TAG</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">42769</span></code></p></td>
+<td><p>Base modem security tag for embedded HTTPS root CAs (this tag and
+<code class="docutils literal notranslate"><span class="pre">+1</span></code> hold ISRG Root X1 and X2).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_SAMPLING_INTERVAL</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">60</span></code></p></td>
 <td><p>Default of <code class="docutils literal notranslate"><span class="pre">42769/0/0</span></code> in seconds, range 1 to 86400.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_REPORT_INTERVAL</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_REPORT_INTERVAL</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">900</span></code></p></td>
 <td><p>Default of <code class="docutils literal notranslate"><span class="pre">42769/0/1</span></code> in seconds, range 1 to 86400.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_WATER_OVERSAMPLES</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_WATER_OVERSAMPLES</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">10</span></code></p></td>
 <td><p>Readings of the water sensor per sample.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_AIR_OVERSAMPLES</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_AIR_OVERSAMPLES</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5</span></code></p></td>
 <td><p>Readings of the air sensor per sample.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_BURST_HZ</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_BURST_HZ</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">25</span></code></p></td>
 <td><p>Output data rate during a burst of readings.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_WDT_TIMEOUT_MS</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_WDT_TIMEOUT_MS</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">180000</span></code></p></td>
 <td><p>Task watchdog timeout of each active object.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_ID_FROM_IMEI</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_ID_FROM_IMEI</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> with <code class="docutils literal notranslate"><span class="pre">CONFIG_NRF_MODEM_LIB</span></code></p></td>
 <td><p>Endpoint <code class="docutils literal notranslate"><span class="pre">urn:imei:&lt;IMEI&gt;</span></code> and serial number <code class="docutils literal notranslate"><span class="pre">3/0/2</span></code> from
 the modem.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_NET_CONNECT_TIMEOUT_S</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_NET_CONNECT_TIMEOUT_S</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">600</span></code></p></td>
 <td><p>End of a network connect attempt.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_BACKOFF_MIN_S</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_BACKOFF_MIN_S</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">60</span></code></p></td>
 <td><p>First retry delay after a failed connection.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_BACKOFF_MAX_S</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_BACKOFF_MAX_S</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">86400</span></code></p></td>
 <td><p>Maximum retry delay.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">24</span></code></p></td>
 <td><p>Reset after this time without an acknowledged Send, range 1 to
 720 h.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_CACHE_ENTRIES</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">120</span></code></p></td>
+<td><p>Cached samples per resource (16 B each) for the next Send.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_SIM</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> with <code class="docutils literal notranslate"><span class="pre">CONFIG_EMUL</span></code></p></td>
@@ -813,7 +868,7 @@ pressure. Sets auto mode to off.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">status</span></code></p></td>
 <td><p>Show the simulation values, the last sample, the values of object
-42769 and the registration state.</p></td>
+42769, the registration state and the number of cached samples.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waterlevel</span> <span class="pre">send</span></code></p></td>
 <td><p>Send the report resources now. Fails if the client is not
@@ -832,24 +887,47 @@ registered.</p></td>
 <section id="thingy-91">
 <span id="firmware-thingy91"></span><h2>Thingy:91<a class="headerlink" href="#thingy-91" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">boards/thingy91_nrf9160_ns.conf</span></code> configures the board:</p>
-<ul class="simple">
+<ul>
 <li><p><strong>Network:</strong> LTE-M only, sockets offloaded to the nRF9160 modem. Tested with
 modem firmware 1.3.6 and a 1NCE SIM card.</p></li>
 <li><p><strong>Server:</strong> <code class="docutils literal notranslate"><span class="pre">coap://dashboard.flownexus.org:5683</span></code>, endpoint
 <code class="docutils literal notranslate"><span class="pre">urn:imei:&lt;IMEI&gt;</span></code> (<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_ID_FROM_IMEI</span></code>). If the
 modem cannot read the IMEI, the endpoint is <code class="docutils literal notranslate"><span class="pre">waterlevel-thingy91</span></code>.</p></li>
 <li><p><strong>Logs and shell:</strong> UART0 at 115200 baud, on the first USB serial port of
-the Thingy:91 (for example <code class="docutils literal notranslate"><span class="pre">/dev/ttyACM0</span></code>). The log also goes to RTT.</p></li>
+the Thingy:91 (for example <code class="docutils literal notranslate"><span class="pre">/dev/ttyACM0</span></code>).</p></li>
 <li><p><strong>Modem shell:</strong> <code class="docutils literal notranslate"><span class="pre">at</span> <span class="pre">&lt;command&gt;</span></code> sends an AT command to the modem, for
 example <code class="docutils literal notranslate"><span class="pre">at</span> <span class="pre">AT+CEREG?</span></code>. <code class="docutils literal notranslate"><span class="pre">at</span> <span class="pre">events_enable</span></code> prints the modem
 notifications.</p></li>
+<li><p><strong>Low power:</strong> LTE PSM (requested periodic TAU 3 h, active time 10 s),
+LwM2M Queue Mode (<code class="docutils literal notranslate"><span class="pre">UQ</span></code>, online for 10 s after the last message), and a
+registration lifetime of 3600 s. In Queue Mode, the client sends a
+registration update before the first message after a sleep period.</p></li>
+<li><p><strong>Unused peripherals:</strong> <code class="docutils literal notranslate"><span class="pre">spi3</span></code> with the ADXL362 and ADXL372
+accelerometers is disabled.</p></li>
+<li><p><strong>Field build:</strong> <code class="docutils literal notranslate"><span class="pre">overlay-lowpower.conf</span></code> removes UART, shell, and
+logging, and silences the TF-M log:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace$ </span>west<span class="w"> </span>build<span class="w"> </span>-p<span class="w"> </span>-b<span class="w"> </span>thingy91/nrf9160/ns<span class="w"> </span>-d<span class="w"> </span>build-thingy91-lp<span class="w"> </span>waterlevel_monitor/firmware<span class="w"> </span>--<span class="w"> </span>-Dfirmware_EXTRA_CONF_FILE<span class="o">=</span>overlay-lowpower.conf
+</pre></div>
+</div>
+</li>
 <li><p><strong>Battery:</strong> The board initialises the ADP5360 fuel gauge. The firmware
 reads the level and voltage with the NCS <code class="docutils literal notranslate"><span class="pre">adp536x</span></code> library at each
 sample.</p></li>
 <li><p><strong>Device time:</strong> The NCS <code class="docutils literal notranslate"><span class="pre">date_time</span></code> library gets the network time
 from the modem after the LTE attach.</p></li>
 <li><p><strong>Watchdog:</strong> The nRF9160 hardware watchdog (<code class="docutils literal notranslate"><span class="pre">wdt0</span></code>, alias
-<code class="docutils literal notranslate"><span class="pre">watchdog0</span></code>) is the fallback of the task watchdog.</p></li>
+<code class="docutils literal notranslate"><span class="pre">watchdog0</span></code>) is the fallback of the task watchdog, with a 10 s minimum
+timeout and 2 s fallback delay so flash page erases during FOTA do not
+trigger a reset.</p></li>
+<li><p><strong>FOTA:</strong> <code class="docutils literal notranslate"><span class="pre">src/fota.c</span></code> implements LwM2M object <code class="docutils literal notranslate"><span class="pre">5/0</span></code> over HTTPS Pull
+using NCS <code class="docutils literal notranslate"><span class="pre">fota_download</span></code> and <code class="docutils literal notranslate"><span class="pre">dfu_target_mcuboot</span></code> (1536 B range
+requests, 5 socket retries, auto-schedule disabled until <code class="docutils literal notranslate"><span class="pre">5/0/2</span></code>). Failed
+Object 5 state Sends retry up to 5 times every 5 s. At
+boot, before the LTE link starts, the firmware provisions the embedded
+Let’s Encrypt root CAs (<code class="docutils literal notranslate"><span class="pre">certs/isrg_root_x1.pem</span></code> and
+<code class="docutils literal notranslate"><span class="pre">certs/isrg_root_x2.pem</span></code>) into modem security tags
+<code class="docutils literal notranslate"><span class="pre">CONFIG_WATERLEVEL_FOTA_SEC_TAG</span></code> and <code class="docutils literal notranslate"><span class="pre">+1</span></code> if missing or changed. Upload
+<code class="docutils literal notranslate"><span class="pre">build-thingy91/firmware/zephyr/zephyr.signed.bin</span></code> to flownexus.</p></li>
 </ul>
 <p>The NCS connectivity monitoring code also tries to write the modem firmware
 version to <code class="docutils literal notranslate"><span class="pre">3/0/3</span></code>. The application keeps its own version there, so the
@@ -861,19 +939,17 @@ the LTE attach.</p>
 </div>
 <p>The build contains MCUboot (<code class="docutils literal notranslate"><span class="pre">mcuboot/zephyr/zephyr.hex</span></code>) and the signed
 application with TF-M (<code class="docutils literal notranslate"><span class="pre">firmware/zephyr/zephyr.signed.hex</span></code>). Flash them
-with probe-rs through an external SWD probe, for example the debug output of a
-Nordic development kit, connected to the SWD connector of the Thingy:91. Set
-the switch SW2 of the Thingy:91 to nRF91. The first flash erases the factory
-bootloader:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace$ </span>probe-rs<span class="w"> </span>erase<span class="w"> </span>--chip<span class="w"> </span>nRF9160_xxAA
-<span class="gp">host:~/workspace$ </span>probe-rs<span class="w"> </span>download<span class="w"> </span>--chip<span class="w"> </span>nRF9160_xxAA<span class="w"> </span>--binary-format<span class="w"> </span>hex<span class="w"> </span>build-thingy91/mcuboot/zephyr/zephyr.hex
-<span class="gp">host:~/workspace$ </span>probe-rs<span class="w"> </span>download<span class="w"> </span>--chip<span class="w"> </span>nRF9160_xxAA<span class="w"> </span>--binary-format<span class="w"> </span>hex<span class="w"> </span>build-thingy91/firmware/zephyr/zephyr.signed.hex
-<span class="gp">host:~/workspace$ </span>probe-rs<span class="w"> </span>reset<span class="w"> </span>--chip<span class="w"> </span>nRF9160_xxAA
+with J-Link through an external 1.8 V SWD probe, for example the debug output
+of a Nordic development kit, connected to the SWD connector of the Thingy:91.
+Set switch SW2 of the Thingy:91 to nRF91.</p>
+<p>For the first flash, flash both MCUboot and the signed application:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace$ </span>west<span class="w"> </span>flash<span class="w"> </span>-d<span class="w"> </span>build-thingy91<span class="w"> </span>-r<span class="w"> </span>jlink
 </pre></div>
 </div>
-<p>For later updates, flash only the signed application. probe-rs cannot detect
-the nRF9160 automatically, so each command needs <code class="docutils literal notranslate"><span class="pre">--chip</span></code>. If SWD reads
-fail with parity errors, lower the speed with <code class="docutils literal notranslate"><span class="pre">--speed</span> <span class="pre">1000</span></code>.</p>
+<p>For later updates, flash only the signed application:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace$ </span>west<span class="w"> </span>flash<span class="w"> </span>-d<span class="w"> </span>build-thingy91<span class="w"> </span>-r<span class="w"> </span>jlink<span class="w"> </span>--domain<span class="w"> </span>firmware<span class="w"> </span>--<span class="w"> </span>--speed<span class="o">=</span><span class="m">1000</span>
+</pre></div>
+</div>
 </section>
 <section id="emulator">
 <h2>Emulator<a class="headerlink" href="#emulator" title="Link to this heading">#</a></h2>
@@ -933,8 +1009,13 @@ shows its path.</p>
 first sample has plausible values.</p></li>
 <li><p><strong>waterlevel.client.shell:</strong> Runs <code class="docutils literal notranslate"><span class="pre">test_shell.yml</span></code> without autostart, with
 the shell on stdin and stdout.</p></li>
+<li><p><strong>waterlevel.client.cache:</strong> Checks offline caching and ring-buffer wrap.</p></li>
+<li><p><strong>waterlevel.client.outage:</strong> Checks the connection back-off sequence
+against a closed port.</p></li>
 <li><p><strong>waterlevel.drivers.lps28dfw_emul:</strong> Reads values back through the sensor
 API after it sets them in the emulator.</p></li>
+<li><p><strong>waterlevel.persistence:</strong> Checks object 42769 validation, NVS persistence,
+corrupt-record handling, reset and the recovery boot counter.</p></li>
 </ul>
 </section>
 </section>
