@@ -6,6 +6,7 @@
 
 /* LwM2M object 42769 "Waterlevel Sampler Config", single instance 0 */
 
+#include <math.h>
 #include <string.h>
 
 #include <zephyr/logging/log.h>
@@ -25,6 +26,8 @@ LOG_MODULE_REGISTER(app_sampler_cfg, LOG_LEVEL_INF);
 #define OBJ_VERSION_MINOR 0
 #define NUMBER_OF_OBJ_FIELDS 3
 #define RESOURCE_INSTANCE_COUNT NUMBER_OF_OBJ_FIELDS
+#define REPORT_INTERVAL_MAX                                                                        \
+	MIN(WATERLEVEL_CFG_INTERVAL_MAX, (uint32_t)CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H * 1800U)
 
 static uint32_t sampling_interval = CONFIG_WATERLEVEL_SAMPLING_INTERVAL;
 static uint32_t report_interval = CONFIG_WATERLEVEL_REPORT_INTERVAL;
@@ -55,16 +58,32 @@ static int interval_validate_cb(uint16_t obj_inst_id, uint16_t res_id, uint16_t 
 				uint8_t *data, uint16_t data_len, bool last_block,
 				size_t total_size, size_t offset)
 {
+	uint32_t max_val = res_id == WATERLEVEL_CFG_REPORT_INTERVAL_RID
+				   ? REPORT_INTERVAL_MAX
+				   : WATERLEVEL_CFG_INTERVAL_MAX;
 	uint32_t value;
 
 	if (data_len != sizeof(value)) {
 		return -EINVAL;
 	}
 	memcpy(&value, data, sizeof(value));
-	if (value == 0U || value > WATERLEVEL_CFG_INTERVAL_MAX) {
+	if (value == 0U || value > max_val) {
 		return -EINVAL;
 	}
 	return 0;
+}
+
+static int offset_validate_cb(uint16_t obj_inst_id, uint16_t res_id, uint16_t res_inst_id,
+			      uint8_t *data, uint16_t data_len, bool last_block,
+			      size_t total_size, size_t offset)
+{
+	double value;
+
+	if (data_len != sizeof(value)) {
+		return -EINVAL;
+	}
+	memcpy(&value, data, sizeof(value));
+	return isfinite(value) ? 0 : -EINVAL;
 }
 
 static int publish_cfg(void)
@@ -87,7 +106,7 @@ static int cfg_settings_set(const char *name, size_t len, settings_read_cb read_
 	ssize_t n;
 
 	if (strcmp(name, SETTINGS_NAME) != 0) {
-		return 0;
+		return -ENOENT;
 	}
 	if (len != sizeof(rec)) {
 		LOG_WRN("Ignoring stored config of size %zu", len);
@@ -98,8 +117,9 @@ static int cfg_settings_set(const char *name, size_t len, settings_read_cb read_
 	if (n < 0) {
 		return n;
 	}
-	if (rec.sampling_s == 0U || rec.sampling_s > WATERLEVEL_CFG_INTERVAL_MAX ||
-	    rec.report_s == 0U || rec.report_s > WATERLEVEL_CFG_INTERVAL_MAX) {
+	if (n != sizeof(rec) || rec.sampling_s == 0U ||
+	    rec.sampling_s > WATERLEVEL_CFG_INTERVAL_MAX || rec.report_s == 0U ||
+	    rec.report_s > REPORT_INTERVAL_MAX || !isfinite(rec.offset_pa)) {
 		LOG_WRN("Ignoring invalid stored config");
 		return 0;
 	}
@@ -160,7 +180,7 @@ static struct lwm2m_engine_obj_inst *cfg_create(uint16_t obj_inst_id)
 		     &report_interval, sizeof(report_interval), NULL, NULL,
 		     interval_validate_cb, cfg_post_write_cb, NULL);
 	INIT_OBJ_RES(WATERLEVEL_CFG_PRESSURE_OFFSET_RID, res, i, res_inst, j, 1, false, true,
-		     &pressure_offset, sizeof(pressure_offset), NULL, NULL, NULL,
+		     &pressure_offset, sizeof(pressure_offset), NULL, NULL, offset_validate_cb,
 		     cfg_post_write_cb, NULL);
 
 	inst.resources = res;

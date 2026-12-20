@@ -13,6 +13,27 @@
 #include "app.h"
 #include "channels.h"
 
+static int cmd_start(const struct shell *sh, size_t argc, char **argv)
+{
+	struct cmd_msg cmd = {.cmd = APP_CMD_START};
+	int ret = 0;
+
+	if (argc > 1) {
+		strncpy(cmd.endpoint, argv[1], sizeof(cmd.endpoint) - 1);
+	}
+	if (argc > 2) {
+		ret = lwm2m_set_string(&LWM2M_OBJ(0, 0, 0), argv[2]);
+	}
+	if (ret == 0) {
+		ret = zbus_chan_pub(&cmd_chan, &cmd, K_MSEC(100));
+	}
+	if (ret < 0) {
+		shell_error(sh, "start failed: %d", ret);
+	}
+	return ret;
+}
+
+#if defined(CONFIG_WATERLEVEL_SIM)
 static int parse_double(const struct shell *sh, const char *arg, double *out)
 {
 	char *end;
@@ -23,23 +44,6 @@ static int parse_double(const struct shell *sh, const char *arg, double *out)
 		return -EINVAL;
 	}
 	return 0;
-}
-
-static int cmd_start(const struct shell *sh, size_t argc, char **argv)
-{
-	const char *endpoint = argc > 1 ? argv[1] : CONFIG_LWM2M_APP_ID;
-	int ret = 0;
-
-	if (argc > 2) {
-		ret = lwm2m_set_string(&LWM2M_OBJ(0, 0, 0), argv[2]);
-	}
-	if (ret == 0) {
-		ret = lwm2m_client_start(endpoint);
-	}
-	if (ret < 0) {
-		shell_error(sh, "start failed: %d", ret);
-	}
-	return ret;
 }
 
 static int cmd_auto(const struct shell *sh, size_t argc, char **argv)
@@ -96,20 +100,21 @@ static int cmd_set_battery(const struct shell *sh, size_t argc, char **argv)
 	long percent = strtol(argv[1], &end, 10);
 	int ret = -EINVAL;
 
-	if (end != argv[1] && *end == '\0') {
-		ret = sim_set_battery(percent);
+	if (end != argv[1] && *end == '\0' && percent >= 0 && percent <= 100) {
+		ret = sim_set_battery((int)percent);
 	}
 	if (ret < 0) {
 		shell_error(sh, "invalid battery level: %s (0..100)", argv[1]);
 	}
 	return ret;
 }
+#endif
 
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 {
-	struct sample_msg s;
-	struct cfg_msg cfg;
-	struct reg_msg reg;
+	struct sample_msg s = {0};
+	struct cfg_msg cfg = {0};
+	struct reg_msg reg = {0};
 
 #ifdef CONFIG_WATERLEVEL_SIM
 	struct sim_state sim;
@@ -121,9 +126,9 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 		    sim.water_kpa, sim.water_c, sim.air_kpa, sim.air_c,
 		    (sim.water_kpa - sim.air_kpa) / WATER_KPA_PER_M);
 #endif
-	zbus_chan_read(&sample_chan, &s, K_MSEC(100));
-	zbus_chan_read(&cfg_chan, &cfg, K_MSEC(100));
-	zbus_chan_read(&reg_chan, &reg, K_MSEC(100));
+	(void)zbus_chan_read(&sample_chan, &s, K_MSEC(100));
+	(void)zbus_chan_read(&cfg_chan, &cfg, K_MSEC(100));
+	(void)zbus_chan_read(&reg_chan, &reg, K_MSEC(100));
 	if (s.valid) {
 		shell_print(sh, "sample: water %.3f kPa %.2f C, air %.3f kPa %.2f C, depth %.3f m",
 			    s.water_kpa, s.water_c, s.air_kpa, s.air_c,
@@ -141,11 +146,10 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 static int cmd_send(const struct shell *sh, size_t argc, char **argv)
 {
 	struct cmd_msg cmd = {.cmd = APP_CMD_REPORT_NOW};
-	struct reg_msg reg;
+	struct reg_msg reg = {0};
 	int ret;
 
-	zbus_chan_read(&reg_chan, &reg, K_MSEC(100));
-	if (!reg.registered) {
+	if (zbus_chan_read(&reg_chan, &reg, K_MSEC(100)) < 0 || !reg.registered) {
 		shell_error(sh, "send failed: not registered");
 		return -ENOTCONN;
 	}
@@ -159,17 +163,19 @@ static int cmd_send(const struct shell *sh, size_t argc, char **argv)
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_waterlevel,
 	SHELL_CMD_ARG(start, NULL,
 		      "start [endpoint [server-uri]]\nStart the RD client", cmd_start, 1, 2),
-	SHELL_COND_CMD_ARG(CONFIG_WATERLEVEL_SIM, auto, NULL,
-			   "auto <on|off>\nEnable or freeze the simulated profile", cmd_auto, 2, 0),
-	SHELL_COND_CMD_ARG(CONFIG_WATERLEVEL_SIM, set-pressure, NULL,
+#if defined(CONFIG_WATERLEVEL_SIM)
+	SHELL_CMD_ARG(auto, NULL,
+		      "auto <on|off>\nEnable or freeze the simulated profile", cmd_auto, 2, 0),
+	SHELL_CMD_ARG(set-pressure, NULL,
 		      "set-pressure <0|1> <kPa>\nSet water (0) or air (1) pressure, auto off",
 		      cmd_set_pressure, 3, 0),
-	SHELL_COND_CMD_ARG(CONFIG_WATERLEVEL_SIM, set-depth, NULL,
+	SHELL_CMD_ARG(set-depth, NULL,
 		      "set-depth <m>\nSet water pressure from depth and ambient, auto off",
 		      cmd_set_depth, 2, 0),
-	SHELL_COND_CMD_ARG(CONFIG_WATERLEVEL_SIM, set-battery, NULL,
+	SHELL_CMD_ARG(set-battery, NULL,
 		      "set-battery <percent>\nSet the battery level (3/0/9), auto off",
 		      cmd_set_battery, 2, 0),
+#endif
 	SHELL_CMD_ARG(status, NULL, "Show simulation, last sample and config", cmd_status, 1,
 		      0),
 	SHELL_CMD_ARG(send, NULL, "Send the sensor values now", cmd_send, 1, 0),

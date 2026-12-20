@@ -18,16 +18,12 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
 #include <zephyr/logging/log.h>
-#include <zephyr/logging/log_ctrl.h>
 #include <zephyr/net/lwm2m.h>
-#include <zephyr/sys/reboot.h>
 #include <zephyr/task_wdt/task_wdt.h>
 
 #if defined(CONFIG_MODEM_INFO)
 #include <modem/modem_info.h>
 #endif
-
-#include "lwm2m_obj_server.h"
 
 #include "app.h"
 #include "channels.h"
@@ -44,7 +40,7 @@ LOG_MODULE_REGISTER(app_lwm2m, LOG_LEVEL_INF);
 #define AIR_INST 1
 
 /* The engine is still in its handler when the registration event arrives */
-#define CONFIG_SEND_DELAY K_MSEC(100)
+#define REG_SEND_DELAY K_MSEC(100)
 /* Collects the acknowledgements of one multi-message Send into one flush */
 #define FLUSH_DELAY K_SECONDS(1)
 /* Samples before the first time sync would carry a timestamp near 1970 */
@@ -55,7 +51,6 @@ LOG_MODULE_REGISTER(app_lwm2m, LOG_LEVEL_INF);
 /* From this many boots without delivered data, retry only at BACKOFF_MAX_S */
 #define BOOTS_BEFORE_SLOW_RETRY 3U
 
-#define WDT_FEED_PERIOD K_MSEC(CONFIG_WATERLEVEL_WDT_TIMEOUT_MS / 3)
 #define DELIVERY_TIMEOUT_MS ((uint32_t)CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H * 3600U * 1000U)
 
 struct ipso_inst {
@@ -91,24 +86,23 @@ static const struct lwm2m_obj_path report_paths[] = {
 	LWM2M_OBJ(3, 0, 7, 0),
 #endif
 #if defined(CONFIG_LWM2M_CLIENT_UTILS_CONN_MON_OBJ_SUPPORT)
-	/* Radio signal strength and cell ID */
+	/* RSRP, RSRQ, cell ID, and SINR */
 	LWM2M_OBJ(4, 0, 2),
+	LWM2M_OBJ(4, 0, 3),
 	LWM2M_OBJ(4, 0, 8),
+	LWM2M_OBJ(4, 0, 11),
 #endif
 };
+BUILD_ASSERT(ARRAY_SIZE(report_paths) <= CONFIG_LWM2M_COMPOSITE_PATH_LIST_SIZE,
+	     "report_paths exceeds CONFIG_LWM2M_COMPOSITE_PATH_LIST_SIZE");
 
 #if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
 static const struct lwm2m_obj_path cached_paths[] = {
 	LWM2M_OBJ(IPSO_OBJECT_PRESSURE_ID, WATER_INST, SENSOR_VALUE_RID),
 	LWM2M_OBJ(IPSO_OBJECT_PRESSURE_ID, AIR_INST, SENSOR_VALUE_RID),
-	LWM2M_OBJ(IPSO_OBJECT_TEMP_SENSOR_ID, WATER_INST, SENSOR_VALUE_RID),
 	LWM2M_OBJ(IPSO_OBJECT_TEMP_SENSOR_ID, AIR_INST, SENSOR_VALUE_RID),
-	LWM2M_OBJ(3, 0, 9),
 #if defined(CONFIG_LWM2M_IPSO_HUMIDITY_SENSOR)
 	LWM2M_OBJ(IPSO_OBJECT_HUMIDITY_SENSOR_ID, 0, SENSOR_VALUE_RID),
-#endif
-#if defined(CONFIG_ADP536X)
-	LWM2M_OBJ(3, 0, 7, 0),
 #endif
 };
 
@@ -121,6 +115,23 @@ static const struct lwm2m_obj_path config_paths[] = {
 	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_REPORT_INTERVAL_RID),
 	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_PRESSURE_OFFSET_RID),
 };
+
+static const struct lwm2m_obj_path reg_paths[] = {
+	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_SAMPLING_INTERVAL_RID),
+	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_REPORT_INTERVAL_RID),
+	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_PRESSURE_OFFSET_RID),
+#if defined(CONFIG_LWM2M_CLIENT_UTILS_CONN_MON_OBJ_SUPPORT)
+	/* Network bearer, IP address, APN, SMNC, SMCC, and LAC/TAC */
+	LWM2M_OBJ(4, 0, 0),
+	LWM2M_OBJ(4, 0, 4, 0),
+	LWM2M_OBJ(4, 0, 7, 0),
+	LWM2M_OBJ(4, 0, 9),
+	LWM2M_OBJ(4, 0, 10),
+	LWM2M_OBJ(4, 0, 12),
+#endif
+};
+BUILD_ASSERT(ARRAY_SIZE(reg_paths) <= CONFIG_LWM2M_COMPOSITE_PATH_LIST_SIZE,
+	     "reg_paths exceeds CONFIG_LWM2M_COMPOSITE_PATH_LIST_SIZE");
 
 static struct lwm2m_ctx client_ctx;
 /* The last Send left cached samples behind (engine message pool exhausted) */
@@ -135,15 +146,21 @@ ZBUS_CHAN_ADD_OBS(net_chan, lwm2m_sub, 3);
 ZBUS_CHAN_ADD_OBS(reg_chan, lwm2m_sub, 3);
 ZBUS_CHAN_ADD_OBS(cmd_chan, lwm2m_sub, 3);
 
-/* State of the active object; only lwm2m_thread() and the shell start path use it */
+/* State of the active object; owned exclusively by lwm2m_thread() */
 static struct {
 	bool net_up;
 	bool started;
 	bool paused;
 	bool registered;
+	bool have_sample;
 	uint32_t backoff_s;
 	k_timepoint_t retry_at;
 } link;
+
+static bool can_send(void)
+{
+	return link.registered && link.net_up;
+}
 
 static void publish_reg(bool registered, bool new_registration, bool failed)
 {
@@ -170,7 +187,10 @@ static void rd_client_event(struct lwm2m_ctx *client, enum lwm2m_rd_client_event
 		publish_reg(true, false, false);
 		break;
 	case LWM2M_RD_CLIENT_EVENT_REGISTRATION_FAILURE:
-		LOG_WRN("Registration failure");
+	case LWM2M_RD_CLIENT_EVENT_REG_TIMEOUT:
+	case LWM2M_RD_CLIENT_EVENT_SERVER_DISABLED:
+	case LWM2M_RD_CLIENT_EVENT_DEREGISTER_FAILURE:
+		LOG_WRN("Registration lost (%d)", event);
 		publish_reg(false, false, false);
 		break;
 	case LWM2M_RD_CLIENT_EVENT_DEREGISTER:
@@ -259,25 +279,37 @@ int lwm2m_client_cached(void)
 
 static void send_cb(enum lwm2m_send_status status)
 {
+	struct cmd_msg cmd = {.cmd = APP_CMD_DELIVERED};
+
 	if (status != LWM2M_SEND_STATUS_SUCCESS) {
 		LOG_WRN("Send failed (%d)", status);
 		return;
 	}
 	task_wdt_feed(delivery_wdt);
-	recovery_delivered();
+	(void)zbus_chan_pub(&cmd_chan, &cmd, K_NO_WAIT);
 
 	if (atomic_get(&backlog)) {
-		struct cmd_msg cmd = {.cmd = APP_CMD_FLUSH};
-
+		cmd.cmd = APP_CMD_FLUSH;
 		(void)zbus_chan_pub(&cmd_chan, &cmd, K_NO_WAIT);
 	}
 }
 
+static void delivery_reboot_work_fn(struct k_work *work)
+{
+	ARG_UNUSED(work);
+
+	app_reboot();
+}
+
+static K_WORK_DEFINE(delivery_reboot_work, delivery_reboot_work_fn);
+
 static void delivery_expired(int channel_id, void *user_data)
 {
+	ARG_UNUSED(channel_id);
+	ARG_UNUSED(user_data);
+
 	LOG_ERR("No data delivered for %d h, rebooting", CONFIG_WATERLEVEL_DELIVERY_TIMEOUT_H);
-	LOG_PANIC();
-	sys_reboot(SYS_REBOOT_COLD);
+	k_work_submit(&delivery_reboot_work);
 }
 
 static int send_paths(const struct lwm2m_obj_path *paths, size_t count)
@@ -292,6 +324,9 @@ static int send_paths(const struct lwm2m_obj_path *paths, size_t count)
 
 static void report(void)
 {
+	if (!link.have_sample) {
+		return;
+	}
 	if (send_paths(report_paths, ARRAY_SIZE(report_paths)) == 0) {
 		LOG_INF("Sent %zu resources", ARRAY_SIZE(report_paths));
 	}
@@ -305,11 +340,37 @@ static void report_config(void)
 	}
 }
 
+static void report_registration(void)
+{
+	if (send_paths(reg_paths, ARRAY_SIZE(reg_paths)) == 0) {
+		LOG_INF("Sent %zu registration resources", ARRAY_SIZE(reg_paths));
+	}
+}
+
+/* Read cached RSRQ and SINR while the modem is awake (no extra RF wake-up) */
+static void update_radio_quality(void)
+{
+#if defined(CONFIG_LWM2M_CLIENT_UTILS_CONN_MON_OBJ_SUPPORT) && defined(CONFIG_MODEM_INFO)
+	float rsrq;
+	int snr;
+
+	if (modem_info_get_rsrq(&rsrq) == 0) {
+		int16_t rsrq_db = (int16_t)(rsrq >= 0.0f ? rsrq + 0.5f : rsrq - 0.5f);
+
+		lwm2m_set_s16(&LWM2M_OBJ(4, 0, 3), rsrq_db);
+	}
+	if (modem_info_get_snr(&snr) == 0) {
+		lwm2m_set_s32(&LWM2M_OBJ(4, 0, 11), (int32_t)snr);
+	}
+#endif
+}
+
 static void update_resources(const struct sample_msg *s)
 {
 	if (!s->valid) {
 		return;
 	}
+	link.have_sample = true;
 	lwm2m_set_f64(&LWM2M_OBJ(IPSO_OBJECT_PRESSURE_ID, WATER_INST, SENSOR_VALUE_RID),
 		      s->water_kpa);
 	lwm2m_set_f64(&LWM2M_OBJ(IPSO_OBJECT_PRESSURE_ID, AIR_INST, SENSOR_VALUE_RID),
@@ -346,38 +407,14 @@ static const char *endpoint_name(void)
 	return CONFIG_LWM2M_APP_ID;
 }
 
-static void client_start(void)
-{
-	if (link.paused) {
-		lwm2m_engine_resume();
-		link.paused = false;
-	}
-	lwm2m_server_reset_timestamps();
-	link.started = lwm2m_client_start(endpoint_name()) == 0;
-}
-
-/* Bring the link up: first the network, then the RD client */
-static void link_start(void)
-{
-	if (!link.net_up) {
-		int ret = network_connect();
-
-		if (ret != -ENOTSUP && ret != -EALREADY) {
-			if (ret < 0) {
-				LOG_WRN("Network connect failed (%d)", ret);
-			}
-			return;
-		}
-	}
-	if (!link.started) {
-		client_start();
-	}
-}
-
 static void link_failed(const char *reason)
 {
 	LOG_WRN("%s, next attempt in %u s", reason, link.backoff_s);
 
+	if (link.paused) {
+		lwm2m_engine_resume();
+		link.paused = false;
+	}
 	if (link.started) {
 		lwm2m_rd_client_stop(&client_ctx, NULL, false);
 		link.started = false;
@@ -392,6 +429,38 @@ static void link_failed(const char *reason)
 static bool retry_pending(void)
 {
 	return !K_TIMEOUT_EQ(sys_timepoint_timeout(link.retry_at), K_FOREVER);
+}
+
+static void client_start(const char *endpoint)
+{
+	if (link.paused) {
+		lwm2m_engine_resume();
+		link.paused = false;
+	}
+	if (lwm2m_client_start(endpoint) == 0) {
+		link.started = true;
+	} else {
+		link.started = false;
+		link_failed("LwM2M client start failed");
+	}
+}
+
+/* Bring the link up: first the network, then the RD client */
+static void link_start(void)
+{
+	if (!link.net_up) {
+		int ret = network_connect();
+
+		if (ret != -ENOTSUP && ret != -EALREADY) {
+			if (ret < 0) {
+				link_failed("Network connect failed");
+			}
+			return;
+		}
+	}
+	if (!link.started) {
+		client_start(endpoint_name());
+	}
 }
 
 static void on_network(const struct net_msg *msg)
@@ -410,7 +479,7 @@ static void on_network(const struct net_msg *msg)
 				link.paused = false;
 			}
 		} else if (IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART) && !retry_pending()) {
-			client_start();
+			client_start(endpoint_name());
 		}
 		break;
 	case NET_STATE_DOWN:
@@ -422,17 +491,20 @@ static void on_network(const struct net_msg *msg)
 		break;
 	case NET_STATE_TIMEOUT:
 		link.net_up = false;
-		link_failed("Network connect timeout");
+		if (!retry_pending()) {
+			link_failed("Network connect timeout");
+		}
 		break;
 	}
 }
 
-static void on_registration(const struct reg_msg *msg, k_timepoint_t *config_due)
+static void on_registration(const struct reg_msg *msg, k_timepoint_t *reg_send_due)
 {
 	link.registered = msg->registered;
 	if (msg->new_registration) {
 		link.backoff_s = BACKOFF_MIN_S;
-		*config_due = sys_timepoint_calc(CONFIG_SEND_DELAY);
+		*reg_send_due = sys_timepoint_calc(REG_SEND_DELAY);
+		update_radio_quality();
 	}
 	if (msg->failed) {
 		link.started = false;
@@ -459,9 +531,13 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 	union lwm2m_ao_msg msg;
 	struct cfg_msg cfg;
 	k_timepoint_t next_report;
-	k_timepoint_t config_due = sys_timepoint_calc(K_FOREVER);
+	k_timepoint_t reg_send_due = sys_timepoint_calc(K_FOREVER);
 	k_timepoint_t flush_due = sys_timepoint_calc(K_FOREVER);
 	int wdt = task_wdt_add(CONFIG_WATERLEVEL_WDT_TIMEOUT_MS, NULL, NULL);
+
+	if (wdt < 0) {
+		LOG_ERR("LwM2M task watchdog failed (%d)", wdt);
+	}
 
 	zbus_chan_read(&cfg_chan, &cfg, K_FOREVER);
 	next_report = sys_timepoint_calc(K_SECONDS(cfg.report_s));
@@ -469,21 +545,23 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 	link.backoff_s = boots_without_delivery >= BOOTS_BEFORE_SLOW_RETRY ? BACKOFF_MAX_S
 									   : BACKOFF_MIN_S;
 	link.retry_at = sys_timepoint_calc(K_FOREVER);
+	link.net_up = !IS_ENABLED(CONFIG_LWM2M_APP_WAIT_FOR_NETWORK);
 
-	if (IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART) &&
-	    !IS_ENABLED(CONFIG_LWM2M_APP_WAIT_FOR_NETWORK)) {
-		link.net_up = true;
-		client_start();
+	if (IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART) && link.net_up) {
+		client_start(endpoint_name());
 	} else if (IS_ENABLED(CONFIG_LWM2M_APP_WAIT_FOR_NETWORK)) {
 		LOG_INF("Waiting for network");
 	}
 
 	while (true) {
-		k_timepoint_t next = earliest(earliest(earliest(next_report, config_due), flush_due),
+		k_timepoint_t next = earliest(earliest(earliest(next_report, reg_send_due),
+						       flush_due),
 					      earliest(link.retry_at,
 						       sys_timepoint_calc(WDT_FEED_PERIOD)));
 
-		task_wdt_feed(wdt);
+		if (wdt >= 0) {
+			task_wdt_feed(wdt);
+		}
 		if (zbus_sub_wait_msg(&lwm2m_sub, &chan, &msg, sys_timepoint_timeout(next)) == 0) {
 			if (chan == &sample_chan) {
 				update_resources(&msg.sample);
@@ -492,20 +570,41 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 
 				cfg = msg.cfg;
 				next_report = earliest(t, next_report);
-				if (link.registered) {
+				if (can_send()) {
 					report_config();
 				}
 			} else if (chan == &net_chan) {
 				on_network(&msg.net);
 			} else if (chan == &reg_chan) {
-				on_registration(&msg.reg, &config_due);
-			} else if (chan == &cmd_chan && msg.cmd.cmd == APP_CMD_REPORT_NOW) {
-				if (link.registered) {
-					report();
-				}
-			} else if (chan == &cmd_chan && msg.cmd.cmd == APP_CMD_FLUSH) {
-				if (K_TIMEOUT_EQ(sys_timepoint_timeout(flush_due), K_FOREVER)) {
-					flush_due = sys_timepoint_calc(FLUSH_DELAY);
+				on_registration(&msg.reg, &reg_send_due);
+			} else if (chan == &cmd_chan) {
+				switch (msg.cmd.cmd) {
+				case APP_CMD_REPORT_NOW:
+					if (can_send()) {
+						report();
+					}
+					break;
+				case APP_CMD_FLUSH:
+					if (K_TIMEOUT_EQ(sys_timepoint_timeout(flush_due),
+							 K_FOREVER)) {
+						flush_due = sys_timepoint_calc(FLUSH_DELAY);
+					}
+					break;
+				case APP_CMD_DELIVERED:
+					recovery_delivered();
+					fota_confirm_image();
+					update_radio_quality();
+					break;
+				case APP_CMD_START:
+					if (link.started) {
+						LOG_WRN("LwM2M client already started");
+						break;
+					}
+					link.retry_at = sys_timepoint_calc(K_FOREVER);
+					client_start(msg.cmd.endpoint[0] != '\0'
+							     ? msg.cmd.endpoint
+							     : endpoint_name());
+					break;
 				}
 			}
 			continue;
@@ -516,10 +615,10 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 			LOG_INF("Retrying connection");
 			link_start();
 		}
-		if (sys_timepoint_expired(config_due)) {
-			config_due = sys_timepoint_calc(K_FOREVER);
-			if (link.registered) {
-				report_config();
+		if (sys_timepoint_expired(reg_send_due)) {
+			reg_send_due = sys_timepoint_calc(K_FOREVER);
+			if (can_send()) {
+				report_registration();
 				if (lwm2m_client_cached() > 0) {
 					report();
 				}
@@ -527,14 +626,14 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 		}
 		if (sys_timepoint_expired(flush_due)) {
 			flush_due = sys_timepoint_calc(K_FOREVER);
-			if (link.registered && link.net_up && lwm2m_client_cached() > 0) {
+			if (can_send() && lwm2m_client_cached() > 0) {
 				LOG_INF("Flushing %d cached samples", lwm2m_client_cached());
 				report();
 			}
 		}
 		if (sys_timepoint_expired(next_report)) {
 			next_report = sys_timepoint_calc(K_SECONDS(cfg.report_s));
-			if (link.registered && link.net_up) {
+			if (can_send()) {
 				report();
 			} else {
 				LOG_INF("Offline, %d samples cached", lwm2m_client_cached());

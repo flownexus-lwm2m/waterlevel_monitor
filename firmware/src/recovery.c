@@ -9,7 +9,9 @@
  * The LwM2M active object uses the count to select its back-off.
  */
 
-#include <zephyr/kernel.h>
+#include <errno.h>
+#include <string.h>
+
 #include <zephyr/logging/log.h>
 #include <zephyr/settings/settings.h>
 #include <zephyr/sys/atomic.h>

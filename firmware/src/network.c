@@ -32,7 +32,7 @@ static void publish(enum net_state state)
 	struct net_msg msg = {.state = state};
 
 	if (zbus_chan_pub(&net_chan, &msg, K_MSEC(100)) < 0) {
-		LOG_WRN("Network state publish failed");
+		LOG_WRN("Failed to send network state");
 	}
 }
 

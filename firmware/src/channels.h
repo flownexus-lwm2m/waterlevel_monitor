@@ -58,11 +58,16 @@ enum app_cmd {
 	APP_CMD_REPORT_NOW,
 	/* lwm2m -> lwm2m: cached samples are left after an acknowledged Send */
 	APP_CMD_FLUSH,
+	/* send_cb -> lwm2m: first Send acknowledged, persist recovery & FOTA confirm */
+	APP_CMD_DELIVERED,
+	/* shell -> lwm2m: start RD client with endpoint */
+	APP_CMD_START,
 };
 
-/* shell -> lwm2m */
+/* shell/send_cb -> lwm2m */
 struct cmd_msg {
 	enum app_cmd cmd;
+	char endpoint[40];
 };
 
 ZBUS_CHAN_DECLARE(sample_chan, cfg_chan, net_chan, reg_chan, cmd_chan);

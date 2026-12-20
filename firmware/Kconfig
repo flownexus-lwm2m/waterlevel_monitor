@@ -45,6 +45,15 @@ config LWM2M_APP_FIRMWARE_VERSION
 	string "Reported LwM2M Firmware Version (3/0/3)"
 	default "v1.0.0"
 
+config WATERLEVEL_FOTA_SEC_TAG
+	int "Base modem security tag for FOTA HTTPS root CAs"
+	default 42769
+	depends on MODEM_KEY_MGMT
+	help
+	  Two consecutive modem security tags (this value and +1) hold the
+	  embedded Let's Encrypt root CAs (ISRG Root X1 and X2) used for
+	  HTTPS firmware downloads.
+
 config WATERLEVEL_SAMPLING_INTERVAL
 	int "Default sampling interval in seconds (42769/0/0)"
 	default 60
@@ -72,6 +81,7 @@ config WATERLEVEL_AIR_OVERSAMPLES
 config WATERLEVEL_BURST_HZ
 	int "Output data rate during a burst of readings"
 	default 25
+	range 1 200
 	help
 	  Sensors that support SENSOR_ATTR_SAMPLING_FREQUENCY run at this rate
 	  during a burst and are powered down between samples.
@@ -81,14 +91,15 @@ config WATERLEVEL_CACHE_ENTRIES
 	default 120
 	depends on LWM2M_RESOURCE_DATA_CACHE_SUPPORT
 	help
-	  Each sampled resource (pressures, temperatures, humidity, battery)
-	  keeps this many timestamped samples (16 B each) for the next Send.
-	  120 covers 2 h at the default sampling interval of 60 s. When the
-	  cache is full, the oldest sample is dropped.
+	  Each cached resource (water pressure, air pressure, air temperature,
+	  and air humidity) keeps this many timestamped samples (16 B each) for
+	  the next Send. 120 covers 2 h at the default sampling interval of
+	  60 s. When the cache is full, the oldest sample is dropped.
 
 config WATERLEVEL_NET_CONNECT_TIMEOUT_S
 	int "Give up a network connect attempt after this many seconds"
 	default 600
+	range 1 86400
 	help
 	  After the timeout, the connection manager takes the interface down
 	  (modem offline) and the LwM2M active object retries after its
@@ -97,10 +108,12 @@ config WATERLEVEL_NET_CONNECT_TIMEOUT_S
 config WATERLEVEL_BACKOFF_MIN_S
 	int "First retry delay after a failed connection in seconds"
 	default 60
+	range 1 86400
 
 config WATERLEVEL_BACKOFF_MAX_S
 	int "Maximum retry delay after failed connections in seconds"
 	default 86400
+	range 1 86400
 	help
 	  The delay doubles after each failed attempt up to this value. From
 	  the third boot without delivered data, the device retries only at

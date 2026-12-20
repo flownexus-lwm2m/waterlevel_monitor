@@ -70,7 +70,7 @@ static void apply(void)
 	lps28dfw_emul_set(water_emul, state.water_kpa, state.water_c);
 	lps28dfw_emul_set(air_emul, state.air_kpa, state.air_c);
 
-	/* Each write of 3/0/9 adds a sample to the engine cache */
+	/* Update 3/0/9 only when the battery percentage changes */
 	static int last_battery = -1;
 
 	if (state.battery != last_battery) {
@@ -112,7 +112,7 @@ void sim_set_auto(bool enabled)
 
 int sim_set_pressure(int inst, double kpa)
 {
-	if (inst < 0 || inst > 1 || kpa < 26.0 || kpa > 406.0) {
+	if (inst < 0 || inst > 1 || !isfinite(kpa) || kpa < 26.0 || kpa > 406.0) {
 		return -EINVAL;
 	}
 
@@ -132,7 +132,7 @@ int sim_set_pressure(int inst, double kpa)
 
 int sim_set_depth(double metres)
 {
-	if (metres < 0.0 || metres > 30.0) {
+	if (!isfinite(metres) || metres < 0.0 || metres > 30.0) {
 		return -EINVAL;
 	}
 

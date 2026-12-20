@@ -20,6 +20,8 @@
 /* Water density 1000 kg/m^3 times standard gravity, in kPa per metre */
 #define WATER_KPA_PER_M (1000.0 * 9.80665 / 1000.0)
 
+#define WDT_FEED_PERIOD K_MSEC(CONFIG_WATERLEVEL_WDT_TIMEOUT_MS / 3)
+
 struct sim_state {
 	bool auto_mode;
 	double water_kpa;
@@ -31,7 +33,8 @@ struct sim_state {
 
 int device_obj_init(void);
 int device_set_battery(uint8_t percent, int millivolts);
-int device_set_serial(const char *serial);
+void device_set_serial(const char *serial);
+void app_reboot(void);
 
 int network_init(void);
 int network_connect(void);
@@ -48,6 +51,19 @@ void sensors_start(void);
 int lwm2m_client_init(uint32_t boots_without_delivery);
 int lwm2m_client_start(const char *endpoint);
 int lwm2m_client_cached(void);
+
+#if defined(CONFIG_FOTA_DOWNLOAD)
+int fota_init(void);
+void fota_confirm_image(void);
+#else
+static inline int fota_init(void)
+{
+	return 0;
+}
+static inline void fota_confirm_image(void)
+{
+}
+#endif
 
 int sim_init(void);
 void sim_set_auto(bool enabled);
