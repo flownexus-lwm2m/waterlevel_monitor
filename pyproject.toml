@@ -6,7 +6,7 @@
 
 [project]
 name = "waterlevel-monitor"
-version = "0.1.0"
+version = "1.1.0"
 description = "flownexus reference customer app: water tank levels from LPS28DFW pressure sensors"
 readme = "README.rst"
 requires-python = ">=3.14"

@@ -43,7 +43,7 @@ config LWM2M_APP_ID_FROM_IMEI
 
 config LWM2M_APP_FIRMWARE_VERSION
 	string "Reported LwM2M Firmware Version (3/0/3)"
-	default "v1.0.0"
+	default "v1.1.0"
 
 config WATERLEVEL_FOTA_SEC_TAG
 	int "Base modem security tag for FOTA HTTPS root CAs"
