@@ -5,6 +5,12 @@ cmake_minimum_required(VERSION 3.20.0)
 
 list(APPEND ZEPHYR_EXTRA_MODULES ${CMAKE_CURRENT_SOURCE_DIR}/drivers/lps28dfw_emul)
 
+set(wl_version_file ${CMAKE_CURRENT_SOURCE_DIR}/../VERSION)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${wl_version_file})
+file(STRINGS ${wl_version_file} wl_version LIMIT_COUNT 1)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/version.conf.in ${CMAKE_CURRENT_BINARY_DIR}/version.conf @ONLY)
+set(EXTRA_CONF_FILE ${CMAKE_CURRENT_BINARY_DIR}/version.conf ${EXTRA_CONF_FILE})
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(waterlevel_monitor)
 

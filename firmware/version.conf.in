@@ -1,0 +1,1 @@
+CONFIG_LWM2M_APP_FIRMWARE_VERSION="v@wl_version@"

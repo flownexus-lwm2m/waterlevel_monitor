@@ -6,7 +6,7 @@
 
 [project]
 name = "waterlevel-monitor"
-version = "1.1.0"
+dynamic = ["version"]
 description = "flownexus reference customer app: water tank levels from LPS28DFW pressure sensors"
 readme = "README.rst"
 requires-python = ">=3.14"
@@ -21,6 +21,10 @@ waterlevel_monitor = "waterlevel_monitor"
 [build-system]
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "VERSION"
+pattern = "^(?P<version>\\S+)$"
 
 [tool.hatch.build.targets.wheel]
 packages = ["waterlevel_monitor"]
