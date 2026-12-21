@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=cbf134a2"></script>
+    <script src="_static/documentation_options.js?v=ae12eeca"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>document.addEventListener("DOMContentLoaded", () => {
@@ -69,7 +69,7 @@
     <link rel="prev" title="Waterlevel Monitor" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v1.1.1" />
+  <meta name="docsearch:version" content="v1.2.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -353,7 +353,10 @@
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kconfig-options">Kconfig Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shell-commands">Shell Commands</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thingy-91">Thingy:91</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thingy-91">Thingy:91</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#power-consumption">Power Consumption</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#emulator">Emulator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-run-and-test">Build, Run and Test</a></li>
 </ul>
@@ -899,9 +902,14 @@ the Thingy:91 (for example <code class="docutils literal notranslate"><span clas
 example <code class="docutils literal notranslate"><span class="pre">at</span> <span class="pre">AT+CEREG?</span></code>. <code class="docutils literal notranslate"><span class="pre">at</span> <span class="pre">events_enable</span></code> prints the modem
 notifications.</p></li>
 <li><p><strong>Low power:</strong> LTE PSM (requested periodic TAU 3 h, active time 10 s),
+Release Assistance Indication (AS-RAI via <code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_CLIENT_UTILS_RAI</span></code>),
 LwM2M Queue Mode (<code class="docutils literal notranslate"><span class="pre">UQ</span></code>, online for 10 s after the last message), and a
 registration lifetime of 3600 s. In Queue Mode, the client sends a
-registration update before the first message after a sleep period.</p></li>
+registration update before the first message after a sleep period.
+<code class="docutils literal notranslate"><span class="pre">CONFIG_PM_DEVICE_RUNTIME</span></code> suspends <code class="docutils literal notranslate"><span class="pre">i2c2</span></code> between transfers.
+<code class="docutils literal notranslate"><span class="pre">network.c</span></code> disables the ADP5360 3.3 V <code class="docutils literal notranslate"><span class="pre">BUCKBOOST</span></code> regulator on
+<code class="docutils literal notranslate"><span class="pre">LTE_LC_EVT_MODEM_SLEEP_ENTER</span></code> and on <code class="docutils literal notranslate"><span class="pre">network_disconnect()</span></code>, and enables
+it again on modem sleep exit and before LTE transfers.</p></li>
 <li><p><strong>Unused peripherals:</strong> <code class="docutils literal notranslate"><span class="pre">spi3</span></code> with the ADXL362 and ADXL372
 accelerometers is disabled.</p></li>
 <li><p><strong>Field build:</strong> <code class="docutils literal notranslate"><span class="pre">overlay-lowpower.conf</span></code> removes UART, shell, and
@@ -910,6 +918,15 @@ logging, and silences the TF-M log:</p>
 </pre></div>
 </div>
 </li>
+<li><p><strong>Board controller (nRF52840):</strong> The factory connectivity bridge keeps the
+nRF52840 awake for Bluetooth Low Energy (BLE) and adds about 55 µA in sleep.
+Building NCS <code class="docutils literal notranslate"><span class="pre">connectivity_bridge</span></code> for <code class="docutils literal notranslate"><span class="pre">thingy91/nrf52840</span></code> with BLE and
+USB mass storage disabled (<code class="docutils literal notranslate"><span class="pre">-DCONFIG_BRIDGE_BLE_ENABLE=n</span>
+<span class="pre">-DCONFIG_BRIDGE_MSC_ENABLE=n</span> <span class="pre">-DCONFIG_FILE_SYSTEM=n</span>
+<span class="pre">-DCONFIG_FAT_FILESYSTEM_ELM=n</span> <span class="pre">-DCONFIG_DISK_ACCESS=n</span> <span class="pre">-DCONFIG_LOG=n</span>
+<span class="pre">-DCONFIG_BOOTLOADER_MCUBOOT=n</span></code>) puts the nRF52840 into System OFF when USB
+is unplugged, while keeping USB UART working when USB is connected. Flash it
+with SW2 set to nRF52.</p></li>
 <li><p><strong>Battery:</strong> The board initialises the ADP5360 fuel gauge. The firmware
 reads the level and voltage with the NCS <code class="docutils literal notranslate"><span class="pre">adp536x</span></code> library at each
 sample.</p></li>
@@ -950,6 +967,89 @@ Set switch SW2 of the Thingy:91 to nRF91.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace$ </span>west<span class="w"> </span>flash<span class="w"> </span>-d<span class="w"> </span>build-thingy91<span class="w"> </span>-r<span class="w"> </span>jlink<span class="w"> </span>--domain<span class="w"> </span>firmware<span class="w"> </span>--<span class="w"> </span>--speed<span class="o">=</span><span class="m">1000</span>
 </pre></div>
 </div>
+<section id="power-consumption">
+<h3>Power Consumption<a class="headerlink" href="#power-consumption" title="Link to this heading">#</a></h3>
+<p>Current consumption was measured on the battery input at 3.7 V with a Nordic
+Power Profiler Kit II (PPK2) in source meter mode, with the SWD probe and USB
+disconnected, and with an indoor LTE-M signal (1NCE SIM, RSRP −117 dBm).</p>
+<figure class="align-default" id="id2">
+<a class="reference internal image-reference" href="_images/power_measurement_setup.jpg"><img alt="_images/power_measurement_setup.jpg" src="_images/power_measurement_setup.jpg" style="width: 65%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Thingy:91 supplied by a Nordic PPK2 at 3.7 V for current measurements</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<div class="pst-scrollable-table-container"><table class="table" id="id3">
+<caption><span class="caption-text">Measured current by operating phase (field build + low-power nRF52840 bridge)</span><a class="headerlink" href="#id3" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 25.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Phase</p></th>
+<th class="head"><p>Measured value</p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Deep PSM sleep floor</p></td>
+<td><p>9.8 µA</p></td>
+<td><p>7.6 µA continuous plus 2.1 µA from 500 ms LwM2M engine polls (down from
+176.2 µA before runtime PM, 3.3 V gating and nRF52840 System OFF)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Sensor sample burst (every 60 s)</p></td>
+<td><p>~0.05–0.08 mAs (~1 µA avg)</p></td>
+<td><p>10 LPS28DFW readings (median), 1 BME680 reading, and ADP5360 fuel gauge</p></td>
+</tr>
+<tr class="row-even"><td><p>Periodic wake, Send, AS-RAI, and DRX</p></td>
+<td><p>195.3 mAs (54.3 µAh)</p></td>
+<td><p>5.7 s RRC Connected with AS-RAI (vs. ~21 s without RAI) plus 16 s active
+time at RSRP −117 dBm</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The steady-state average current and expected battery life on the Thingy:91
+1440 mAh LiPo cell (assuming 80 % usable capacity, 1150 mAh, to account for
+temperature and ageing) depend on the report interval <code class="docutils literal notranslate"><span class="pre">42769/0/1</span></code>:</p>
+<div class="pst-scrollable-table-container"><table class="table" id="id4">
+<caption><span class="caption-text">Expected battery life at 60 s sampling interval (measured at RSRP −117 dBm)</span><a class="headerlink" href="#id4" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 20.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Report interval</p></th>
+<th class="head"><p>Average current</p></th>
+<th class="head"><p>Nominal (1440 mAh)</p></th>
+<th class="head"><p>Usable 80 % (1150 mAh)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>900 s (15 min, default)</p></td>
+<td><p>228 µA</p></td>
+<td><p>~264 days (~8.7 months)</p></td>
+<td><p>~210 days (~7 months)</p></td>
+</tr>
+<tr class="row-odd"><td><p>1800 s (30 min)</p></td>
+<td><p>119 µA</p></td>
+<td><p>~504 days (~16.6 months)</p></td>
+<td><p>~400 days (~13 months)</p></td>
+</tr>
+<tr class="row-even"><td><p>3600 s (60 min)</p></td>
+<td><p>65 µA</p></td>
+<td><p>~925 days (~2.5 years)</p></td>
+<td><p>~740 days (~2.0 years)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Stronger outdoor LTE-M reception reduces uplink transmit energy and extends
+battery life beyond these indoor measurements.</p>
+</section>
 </section>
 <section id="emulator">
 <h2>Emulator<a class="headerlink" href="#emulator" title="Link to this heading">#</a></h2>
@@ -1078,7 +1178,10 @@ corrupt-record handling, reset and the recovery boot counter.</p></li>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#kconfig-options">Kconfig Options</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shell-commands">Shell Commands</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thingy-91">Thingy:91</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thingy-91">Thingy:91</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#power-consumption">Power Consumption</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#emulator">Emulator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-run-and-test">Build, Run and Test</a></li>
 </ul>

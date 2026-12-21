@@ -467,9 +467,14 @@ Thingy:91
   notifications.
 
 - **Low power:** LTE PSM (requested periodic TAU 3 h, active time 10 s),
+  Release Assistance Indication (AS-RAI via ``CONFIG_LWM2M_CLIENT_UTILS_RAI``),
   LwM2M Queue Mode (``UQ``, online for 10 s after the last message), and a
   registration lifetime of 3600 s. In Queue Mode, the client sends a
   registration update before the first message after a sleep period.
+  ``CONFIG_PM_DEVICE_RUNTIME`` suspends ``i2c2`` between transfers.
+  ``network.c`` disables the ADP5360 3.3 V ``BUCKBOOST`` regulator on
+  ``LTE_LC_EVT_MODEM_SLEEP_ENTER`` and on ``network_disconnect()``, and enables
+  it again on modem sleep exit and before LTE transfers.
 - **Unused peripherals:** ``spi3`` with the ADXL362 and ADXL372
   accelerometers is disabled.
 - **Field build:** ``overlay-lowpower.conf`` removes UART, shell, and
@@ -478,6 +483,16 @@ Thingy:91
   .. code-block:: console
 
      host:~/workspace$ west build -p -b thingy91/nrf9160/ns -d build-thingy91-lp waterlevel_monitor/firmware -- -Dfirmware_EXTRA_CONF_FILE=overlay-lowpower.conf
+
+- **Board controller (nRF52840):** The factory connectivity bridge keeps the
+  nRF52840 awake for Bluetooth Low Energy (BLE) and adds about 55 µA in sleep.
+  Building NCS ``connectivity_bridge`` for ``thingy91/nrf52840`` with BLE and
+  USB mass storage disabled (``-DCONFIG_BRIDGE_BLE_ENABLE=n
+  -DCONFIG_BRIDGE_MSC_ENABLE=n -DCONFIG_FILE_SYSTEM=n
+  -DCONFIG_FAT_FILESYSTEM_ELM=n -DCONFIG_DISK_ACCESS=n -DCONFIG_LOG=n
+  -DCONFIG_BOOTLOADER_MCUBOOT=n``) puts the nRF52840 into System OFF when USB
+  is unplugged, while keeping USB UART working when USB is connected. Flash it
+  with SW2 set to nRF52.
 
 - **Battery:** The board initialises the ADP5360 fuel gauge. The firmware
   reads the level and voltage with the NCS ``adp536x`` library at each
@@ -526,6 +541,65 @@ For later updates, flash only the signed application:
 .. code-block:: console
 
    host:~/workspace$ west flash -d build-thingy91 -r jlink --domain firmware -- --speed=1000
+
+Power Consumption
+.................
+
+Current consumption was measured on the battery input at 3.7 V with a Nordic
+Power Profiler Kit II (PPK2) in source meter mode, with the SWD probe and USB
+disconnected, and with an indoor LTE-M signal (1NCE SIM, RSRP −117 dBm).
+
+.. figure:: images/power_measurement_setup.jpg
+   :width: 65%
+
+   Thingy:91 supplied by a Nordic PPK2 at 3.7 V for current measurements
+
+.. list-table:: Measured current by operating phase (field build + low-power nRF52840 bridge)
+   :header-rows: 1
+   :widths: 45 25 30
+
+   * - Phase
+     - Measured value
+     - Notes
+   * - Deep PSM sleep floor
+     - 9.8 µA
+     - 7.6 µA continuous plus 2.1 µA from 500 ms LwM2M engine polls (down from
+       176.2 µA before runtime PM, 3.3 V gating and nRF52840 System OFF)
+   * - Sensor sample burst (every 60 s)
+     - ~0.05–0.08 mAs (~1 µA avg)
+     - 10 LPS28DFW readings (median), 1 BME680 reading, and ADP5360 fuel gauge
+   * - Periodic wake, Send, AS-RAI, and DRX
+     - 195.3 mAs (54.3 µAh)
+     - 5.7 s RRC Connected with AS-RAI (vs. ~21 s without RAI) plus 16 s active
+       time at RSRP −117 dBm
+
+The steady-state average current and expected battery life on the Thingy:91
+1440 mAh LiPo cell (assuming 80 % usable capacity, 1150 mAh, to account for
+temperature and ageing) depend on the report interval ``42769/0/1``:
+
+.. list-table:: Expected battery life at 60 s sampling interval (measured at RSRP −117 dBm)
+   :header-rows: 1
+   :widths: 30 20 25 25
+
+   * - Report interval
+     - Average current
+     - Nominal (1440 mAh)
+     - Usable 80 % (1150 mAh)
+   * - 900 s (15 min, default)
+     - 228 µA
+     - ~264 days (~8.7 months)
+     - ~210 days (~7 months)
+   * - 1800 s (30 min)
+     - 119 µA
+     - ~504 days (~16.6 months)
+     - ~400 days (~13 months)
+   * - 3600 s (60 min)
+     - 65 µA
+     - ~925 days (~2.5 years)
+     - ~740 days (~2.0 years)
+
+Stronger outdoor LTE-M reception reduces uplink transmit energy and extends
+battery life beyond these indoor measurements.
 
 Emulator
 --------
