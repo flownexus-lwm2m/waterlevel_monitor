@@ -11,6 +11,7 @@
  * timestamp until a Send carries it, also while the device is offline.
  */
 
+#include <errno.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -21,6 +22,7 @@
 #include <zephyr/net/http/parser_url.h>
 #include <zephyr/net/lwm2m.h>
 #include <zephyr/net/net_ip.h>
+#include <zephyr/net/socket.h>
 #include <zephyr/task_wdt/task_wdt.h>
 
 #if defined(CONFIG_MODEM_INFO)
@@ -184,6 +186,23 @@ static void publish_reg(bool registered, bool new_registration, bool failed)
 	}
 }
 
+#if defined(CONFIG_LWM2M_DTLS_CID)
+static void log_cid_status(const struct lwm2m_ctx *client)
+{
+	int status;
+	net_socklen_t len = sizeof(status);
+
+	if (zsock_getsockopt(client->sock_fd, ZSOCK_SOL_TLS, ZSOCK_TLS_DTLS_CID_STATUS, &status,
+			     &len) < 0) {
+		LOG_WRN("DTLS CID status unknown (%d)", errno);
+		return;
+	}
+	LOG_INF("DTLS CID uplink %s, downlink %s",
+		(status & ZSOCK_TLS_DTLS_CID_STATUS_UPLINK) != 0 ? "on" : "off",
+		(status & ZSOCK_TLS_DTLS_CID_STATUS_DOWNLINK) != 0 ? "on" : "off");
+}
+#endif
+
 static void rd_client_event(struct lwm2m_ctx *client, enum lwm2m_rd_client_event event)
 {
 #if defined(CONFIG_LWM2M_CLIENT_UTILS_RAI)
@@ -195,6 +214,9 @@ static void rd_client_event(struct lwm2m_ctx *client, enum lwm2m_rd_client_event
 	switch (event) {
 	case LWM2M_RD_CLIENT_EVENT_REGISTRATION_COMPLETE:
 		LOG_INF("Registration complete");
+#if defined(CONFIG_LWM2M_DTLS_CID)
+		log_cid_status(client);
+#endif
 		publish_reg(true, true, false);
 		break;
 	case LWM2M_RD_CLIENT_EVENT_REG_UPDATE_COMPLETE:
