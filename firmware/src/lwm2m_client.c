@@ -158,8 +158,10 @@ static struct {
 	bool paused;
 	bool registered;
 	bool have_sample;
-	/* Stopped by command: no retries until APP_CMD_START */
-	bool stopped;
+	/* Set by autostart or APP_CMD_START, cleared by APP_CMD_STOP */
+	bool wanted;
+	/* Name given with APP_CMD_START, empty for the default */
+	char endpoint[sizeof(((struct cmd_msg *)0)->endpoint)];
 	uint32_t backoff_s;
 	k_timepoint_t retry_at;
 } link;
@@ -406,6 +408,9 @@ static void update_resources(const struct sample_msg *s)
 
 static const char *endpoint_name(void)
 {
+	if (link.endpoint[0] != '\0') {
+		return link.endpoint;
+	}
 #if defined(CONFIG_LWM2M_APP_ID_FROM_IMEI)
 	static char endpoint_buf[40];
 	char imei[20];
@@ -433,13 +438,14 @@ static void link_stop(void)
 	}
 	link.registered = false;
 	link.retry_at = sys_timepoint_calc(K_FOREVER);
+	publish_reg(false, false, false);
 	(void)network_disconnect();
 }
 
 static void link_failed(const char *reason)
 {
 	link_stop();
-	if (link.stopped) {
+	if (!link.wanted) {
 		return;
 	}
 	LOG_WRN("%s, next attempt in %u s", reason, link.backoff_s);
@@ -499,8 +505,7 @@ static void on_network(const struct net_msg *msg)
 				lwm2m_engine_resume();
 				link.paused = false;
 			}
-		} else if (IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART) && !retry_pending() &&
-			   !link.stopped) {
+		} else if (link.wanted && !retry_pending()) {
 			client_start(endpoint_name());
 		}
 		break;
@@ -568,6 +573,7 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 									   : BACKOFF_MIN_S;
 	link.retry_at = sys_timepoint_calc(K_FOREVER);
 	link.net_up = !IS_ENABLED(CONFIG_LWM2M_APP_WAIT_FOR_NETWORK);
+	link.wanted = IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART);
 
 	if (IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART) && link.net_up) {
 		client_start(endpoint_name());
@@ -622,14 +628,13 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 						LOG_WRN("LwM2M client already started");
 						break;
 					}
-					link.stopped = false;
+					link.wanted = true;
+					strcpy(link.endpoint, msg.cmd.endpoint);
 					link.retry_at = sys_timepoint_calc(K_FOREVER);
-					client_start(msg.cmd.endpoint[0] != '\0'
-							     ? msg.cmd.endpoint
-							     : endpoint_name());
+					link_start();
 					break;
 				case APP_CMD_STOP:
-					link.stopped = true;
+					link.wanted = false;
 					link_stop();
 					LOG_INF("LwM2M client and network stopped");
 					break;

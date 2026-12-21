@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
             shell.at("AT+CFUN=0", timeout=30)
             try:
                 shell.run("kernel reboot cold", BOOT_RE, timeout=30)
-            except ProvisionError:
+            except ProvisionError, OSError:
                 print("Credentials stored, but no boot message: restart the device")
                 return 0
     except (ProvisionError, OSError, subprocess.CalledProcessError) as exc:
