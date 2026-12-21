@@ -39,6 +39,7 @@ void app_reboot(void);
 int network_init(void);
 int network_connect(void);
 int network_disconnect(void);
+void network_rf_rail_set(bool on);
 
 uint32_t recovery_boot(void);
 void recovery_delivered(void);

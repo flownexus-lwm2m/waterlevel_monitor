@@ -21,6 +21,15 @@
 		zephyr,deferred-init;
 		fs = <LPS28DFW_DT_FS_MODE_2_4060>;
 	};
+
+	/* 3.3 V rail (RF antenna switch, LEDs, buzzer): gated off in modem sleep */
+	pmic@46 {
+		regulators {
+			adp5360_buckboost: BUCKBOOST {
+				/delete-property/ regulator-always-on;
+			};
+		};
+	};
 };
 
 / {

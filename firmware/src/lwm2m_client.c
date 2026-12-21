@@ -24,6 +24,9 @@
 #if defined(CONFIG_MODEM_INFO)
 #include <modem/modem_info.h>
 #endif
+#if defined(CONFIG_LWM2M_CLIENT_UTILS_RAI)
+#include <net/lwm2m_client_utils.h>
+#endif
 
 #include "app.h"
 #include "channels.h"
@@ -177,6 +180,12 @@ static void publish_reg(bool registered, bool new_registration, bool failed)
 
 static void rd_client_event(struct lwm2m_ctx *client, enum lwm2m_rd_client_event event)
 {
+#if defined(CONFIG_LWM2M_CLIENT_UTILS_RAI)
+	lwm2m_utils_rai_event_cb(client, &event);
+#endif
+	if (event == LWM2M_RD_CLIENT_EVENT_REG_UPDATE) {
+		network_rf_rail_set(true);
+	}
 	switch (event) {
 	case LWM2M_RD_CLIENT_EVENT_REGISTRATION_COMPLETE:
 		LOG_INF("Registration complete");
@@ -314,6 +323,7 @@ static void delivery_expired(int channel_id, void *user_data)
 
 static int send_paths(const struct lwm2m_obj_path *paths, size_t count)
 {
+	network_rf_rail_set(true);
 	int ret = lwm2m_send_cb(&client_ctx, paths, count, send_cb);
 
 	if (ret < 0) {

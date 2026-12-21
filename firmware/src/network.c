@@ -16,10 +16,65 @@
 #include <zephyr/net/net_if.h>
 #include <zephyr/net/net_mgmt.h>
 
+#if DT_NODE_EXISTS(DT_NODELABEL(adp5360_buckboost)) && defined(CONFIG_REGULATOR)
+#include <zephyr/device.h>
+#include <zephyr/drivers/regulator.h>
+#if defined(CONFIG_LTE_LC_MODEM_SLEEP_NOTIFICATIONS)
+#include <modem/lte_lc.h>
+#endif
+#define HAS_RF_RAIL 1
+#endif
+
 #include "app.h"
 #include "channels.h"
 
 LOG_MODULE_REGISTER(app_network, LOG_LEVEL_INF);
+
+#if defined(HAS_RF_RAIL)
+static const struct device *const rf_rail = DEVICE_DT_GET(DT_NODELABEL(adp5360_buckboost));
+static K_MUTEX_DEFINE(rf_rail_lock);
+static bool rf_rail_on = true;
+
+void network_rf_rail_set(bool on)
+{
+	if (!device_is_ready(rf_rail)) {
+		return;
+	}
+	k_mutex_lock(&rf_rail_lock, K_FOREVER);
+	if (rf_rail_on != on) {
+		int ret = on ? regulator_enable(rf_rail) : regulator_disable(rf_rail);
+
+		if (ret == 0) {
+			rf_rail_on = on;
+		} else {
+			LOG_WRN("RF rail %s failed (%d)", on ? "enable" : "disable", ret);
+		}
+	}
+	k_mutex_unlock(&rf_rail_lock);
+}
+
+#if defined(CONFIG_LTE_LC_MODEM_SLEEP_NOTIFICATIONS)
+static void modem_sleep_cb(const struct lte_lc_evt *const evt)
+{
+	switch (evt->type) {
+	case LTE_LC_EVT_MODEM_SLEEP_ENTER:
+		network_rf_rail_set(false);
+		break;
+	case LTE_LC_EVT_MODEM_SLEEP_EXIT_PRE_WARNING:
+	case LTE_LC_EVT_MODEM_SLEEP_EXIT:
+		network_rf_rail_set(true);
+		break;
+	default:
+		break;
+	}
+}
+#endif
+#else
+void network_rf_rail_set(bool on)
+{
+	ARG_UNUSED(on);
+}
+#endif
 
 #define L4_EVENT_MASK (NET_EVENT_L4_CONNECTED | NET_EVENT_L4_DISCONNECTED)
 #define CONN_EVENT_MASK (NET_EVENT_CONN_IF_TIMEOUT | NET_EVENT_CONN_IF_FATAL_ERROR)
@@ -67,6 +122,7 @@ int network_connect(void)
 		return -ENODEV;
 	}
 
+	network_rf_rail_set(true);
 	ret = net_if_up(iface);
 	if (ret < 0 && ret != -EALREADY) {
 		return ret;
@@ -77,11 +133,14 @@ int network_connect(void)
 int network_disconnect(void)
 {
 	struct net_if *iface = net_if_get_default();
+	int ret;
 
 	if (iface == NULL) {
 		return -ENODEV;
 	}
-	return conn_mgr_if_disconnect(iface);
+	ret = conn_mgr_if_disconnect(iface);
+	network_rf_rail_set(false);
+	return ret;
 }
 
 int network_init(void)
@@ -98,6 +157,9 @@ int network_init(void)
 	net_mgmt_init_event_callback(&conn_cb, conn_event_handler, CONN_EVENT_MASK);
 	net_mgmt_add_event_callback(&conn_cb);
 	conn_mgr_mon_resend_status();
+#if defined(HAS_RF_RAIL) && defined(CONFIG_LTE_LC_MODEM_SLEEP_NOTIFICATIONS)
+	lte_lc_register_handler(modem_sleep_cb);
+#endif
 
 	ret = conn_mgr_if_set_timeout(iface, CONFIG_WATERLEVEL_NET_CONNECT_TIMEOUT_S);
 	if (ret < 0 && ret != -ENOTSUP) {
