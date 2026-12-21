@@ -675,6 +675,15 @@ static int ipso_init(const struct ipso_inst *s)
 	return 0;
 }
 
+#if defined(CONFIG_LWM2M_DTLS_SUPPORT)
+/* The credentials are provisioned in the modem; keep the engine from loading Object 0 keys. */
+static int load_credentials(struct lwm2m_ctx *ctx)
+{
+	ARG_UNUSED(ctx);
+	return 0;
+}
+#endif
+
 int lwm2m_client_start(const char *endpoint)
 {
 	LOG_INF("Start LwM2M Client: %s", endpoint);
@@ -686,7 +695,12 @@ int lwm2m_client_init(uint32_t boots)
 	boots_without_delivery = boots;
 
 	lwm2m_set_string(&LWM2M_OBJ(0, 0, 0), CONFIG_LWM2M_APP_SERVER);
-	lwm2m_set_u8(&LWM2M_OBJ(0, 0, 2), 3);
+	/* Security mode 2 (certificate) with DTLS, else 3 (NoSec) */
+	lwm2m_set_u8(&LWM2M_OBJ(0, 0, 2), IS_ENABLED(CONFIG_LWM2M_DTLS_SUPPORT) ? 2 : 3);
+#if defined(CONFIG_LWM2M_DTLS_SUPPORT)
+	client_ctx.tls_tag = CONFIG_WATERLEVEL_SEC_TAG;
+	client_ctx.load_credentials = load_credentials;
+#endif
 	lwm2m_set_u16(&LWM2M_OBJ(0, 0, 10), CONFIG_LWM2M_SERVER_DEFAULT_SSID);
 	lwm2m_set_u16(&LWM2M_OBJ(1, 0, 0), CONFIG_LWM2M_SERVER_DEFAULT_SSID);
 

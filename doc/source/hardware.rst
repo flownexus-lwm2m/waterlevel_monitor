@@ -12,7 +12,8 @@ Hardware
 
 The hardware prototype is a Nordic Thingy:91 with a connected ST LPS28DFW
 pressure sensor. The firmware supports it as board ``thingy91/nrf9160/ns``,
-see :ref:`firmware-thingy91`.
+see :ref:`firmware-thingy91`. A new device needs MCUboot over SWD and its
+device credentials over USB, see :ref:`firmware-credentials`.
 
 .. figure:: images/hardware_assembled.jpg
    :width: 70%

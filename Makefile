@@ -18,7 +18,14 @@ TEST_DB_ENV := POSTGRES_HOST=$${POSTGRES_HOST:-127.0.0.1} POSTGRES_PORT=$${POSTG
 	POSTGRES_PASSWORD=$${POSTGRES_PASSWORD:-flownexus}
 DOCS_RUN := uv run --no-project --with-requirements doc/requirements.txt
 
-.PHONY: docs docs-html lint test test-db-up test-unit translations check-translations
+# MCUboot signing key, created with flownexus devtools/pki.py init-mcuboot-key
+WL_MCUBOOT_KEY ?= $(HOME)/flownexus-pki/mcuboot/waterlevel-ecdsa-p256.pem
+THINGY91_BUILD ?= build/thingy91
+# Extra CMake arguments, e.g. -Dfirmware_EXTRA_CONF_FILE=overlay-lowpower.conf
+THINGY91_ARGS ?=
+
+.PHONY: build-thingy91 docs docs-html lint test test-db-up test-scripts test-unit translations \
+	check-translations
 
 lint:
 	$(UV_RUN) ruff check $(APP_DIR)
@@ -27,6 +34,17 @@ lint:
 test-unit:
 	$(UV_RUN) python -m pytest -p no:cacheprovider -c $(APP_DIR)/pyproject.toml \
 		--rootdir $(APP_DIR) $(APP_DIR)/waterlevel_monitor/tests/test_calculations.py
+
+test-scripts:
+	uv run --no-project --with pytest python -m pytest -p no:cacheprovider -c /dev/null \
+		--rootdir scripts scripts/tests
+
+# Build and sign the Thingy:91 images for the field (west from the workspace venv)
+build-thingy91:
+	@test -r "$(WL_MCUBOOT_KEY)" || { \
+		echo "MCUboot signing key $(WL_MCUBOOT_KEY) is missing, see doc/source/firmware.rst"; exit 1; }
+	west build -p -b thingy91/nrf9160/ns -d $(THINGY91_BUILD) firmware -- \
+		-DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE='"$(abspath $(WL_MCUBOOT_KEY))"' $(THINGY91_ARGS)
 
 test-db-up:
 	$(MAKE) -C $(FLOWNEXUS_DIR) test-db-up

@@ -23,11 +23,6 @@
 #include <dfu/dfu_target.h>
 #include <net/fota_download.h>
 
-#if defined(CONFIG_MODEM_KEY_MGMT)
-#include <modem/modem_key_mgmt.h>
-#include <modem/nrf_modem_lib.h>
-#endif
-
 #include "app.h"
 
 LOG_MODULE_REGISTER(app_fota, LOG_LEVEL_INF);
@@ -44,21 +39,8 @@ LOG_MODULE_REGISTER(app_fota, LOG_LEVEL_INF);
 #define DELIVERY_METHOD_PULL_ONLY 0
 
 #if defined(CONFIG_MODEM_KEY_MGMT)
-static const uint8_t isrg_root_x1[] = {
-#include "isrg_root_x1.pem.inc"
-};
-
-static const uint8_t isrg_root_x2[] = {
-#include "isrg_root_x2.pem.inc"
-};
-
-BUILD_ASSERT(sizeof(isrg_root_x1) < KB(4), "ISRG Root X1 exceeds modem limit");
-BUILD_ASSERT(sizeof(isrg_root_x2) < KB(4), "ISRG Root X2 exceeds modem limit");
-
-static const int fota_sec_tags[] = {
-	CONFIG_WATERLEVEL_FOTA_SEC_TAG,
-	CONFIG_WATERLEVEL_FOTA_SEC_TAG + 1,
-};
+/* Deployment Root CA and device certificate for the mTLS firmware host */
+static const int fota_sec_tags[] = {CONFIG_WATERLEVEL_SEC_TAG};
 #endif
 
 enum dl_done_kind {
@@ -471,53 +453,6 @@ static int update_cb(uint16_t obj_inst_id, uint8_t *args, uint16_t args_len)
 	return 0;
 }
 
-#if defined(CONFIG_MODEM_KEY_MGMT)
-static int provision_ca(int sec_tag, const uint8_t *pem, size_t len)
-{
-	bool exists = false;
-	int ret;
-
-	ret = modem_key_mgmt_exists(sec_tag, MODEM_KEY_MGMT_CRED_TYPE_CA_CHAIN, &exists);
-	if (ret < 0) {
-		return ret;
-	}
-	if (exists) {
-		if (modem_key_mgmt_cmp(sec_tag, MODEM_KEY_MGMT_CRED_TYPE_CA_CHAIN, pem, len) == 0) {
-			return 0;
-		}
-		ret = modem_key_mgmt_delete(sec_tag, MODEM_KEY_MGMT_CRED_TYPE_CA_CHAIN);
-		if (ret < 0) {
-			return ret;
-		}
-	}
-
-	LOG_INF("Provisioning FOTA root CA to sec_tag %d", sec_tag);
-	return modem_key_mgmt_write(sec_tag, MODEM_KEY_MGMT_CRED_TYPE_CA_CHAIN, pem, len);
-}
-
-static void provision_certs(void)
-{
-	int ret;
-
-	if (!nrf_modem_is_initialized()) {
-		ret = nrf_modem_lib_init();
-		if (ret < 0) {
-			LOG_ERR("Modem init for CA provisioning failed (%d)", ret);
-			return;
-		}
-	}
-
-	ret = provision_ca(fota_sec_tags[0], isrg_root_x1, sizeof(isrg_root_x1));
-	if (ret < 0) {
-		LOG_ERR("ISRG Root X1 provisioning failed (%d)", ret);
-	}
-	ret = provision_ca(fota_sec_tags[1], isrg_root_x2, sizeof(isrg_root_x2));
-	if (ret < 0) {
-		LOG_ERR("ISRG Root X2 provisioning failed (%d)", ret);
-	}
-}
-#endif
-
 void fota_confirm_image(void)
 {
 	if (atomic_get(&img_confirmed)) {
@@ -550,10 +485,6 @@ int fota_init(void)
 		LOG_INF("Firmware %s (test image, awaiting first Send)",
 			CONFIG_LWM2M_APP_FIRMWARE_VERSION);
 	}
-
-#if defined(CONFIG_MODEM_KEY_MGMT)
-	provision_certs();
-#endif
 
 	k_work_queue_init(&fota_wq);
 	k_work_queue_start(&fota_wq, fota_wq_stack, K_THREAD_STACK_SIZEOF(fota_wq_stack), 7, NULL);

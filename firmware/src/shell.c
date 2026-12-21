@@ -9,6 +9,11 @@
 
 #include <zephyr/net/lwm2m.h>
 #include <zephyr/shell/shell.h>
+#if defined(CONFIG_MODEM_KEY_MGMT)
+#include <modem/modem_key_mgmt.h>
+#include <zephyr/sys/base64.h>
+#include <zephyr/sys/crc.h>
+#endif
 
 #include "app.h"
 #include "channels.h"
@@ -160,6 +165,72 @@ static int cmd_send(const struct shell *sh, size_t argc, char **argv)
 	return ret;
 }
 
+#if defined(CONFIG_MODEM_KEY_MGMT)
+/* The modem accepts credentials up to 4 KB; the PEM arrives in base64 chunks */
+static uint8_t cred_buf[KB(4)];
+static size_t cred_len;
+
+static int cmd_cred_clear(const struct shell *sh, size_t argc, char **argv)
+{
+	cred_len = 0;
+	shell_print(sh, "cred: ok 0");
+	return 0;
+}
+
+static int cmd_cred_append(const struct shell *sh, size_t argc, char **argv)
+{
+	size_t len = 0;
+	int ret = base64_decode(&cred_buf[cred_len], sizeof(cred_buf) - cred_len, &len, argv[1],
+				strlen(argv[1]));
+
+	if (ret < 0) {
+		shell_print(sh, "cred: error %d", ret);
+		return ret;
+	}
+	cred_len += len;
+	shell_print(sh, "cred: ok %zu", cred_len);
+	return 0;
+}
+
+static int cmd_cred_store(const struct shell *sh, size_t argc, char **argv)
+{
+	enum modem_key_mgmt_cred_type type;
+	char *end;
+	int ret;
+
+	if (strcmp(argv[1], "ca") == 0) {
+		type = MODEM_KEY_MGMT_CRED_TYPE_CA_CHAIN;
+	} else if (strcmp(argv[1], "cert") == 0) {
+		type = MODEM_KEY_MGMT_CRED_TYPE_PUBLIC_CERT;
+	} else {
+		shell_print(sh, "cred: error %d", -EINVAL);
+		return -EINVAL;
+	}
+
+	if (strtoul(argv[2], &end, 16) != crc32_ieee(cred_buf, cred_len) || *end != '\0') {
+		ret = -EBADMSG;
+	} else {
+		ret = modem_key_mgmt_write(CONFIG_WATERLEVEL_SEC_TAG, type, cred_buf, cred_len);
+	}
+	if (ret != 0) {
+		shell_print(sh, "cred: error %d", ret);
+		return ret;
+	}
+	shell_print(sh, "cred: ok %zu", cred_len);
+	cred_len = 0;
+	return 0;
+}
+
+SHELL_STATIC_SUBCMD_SET_CREATE(sub_cred,
+	SHELL_CMD_ARG(clear, NULL, "Empty the upload buffer", cmd_cred_clear, 1, 0),
+	SHELL_CMD_ARG(append, NULL, "append <base64>\nAdd a chunk to the upload buffer",
+		      cmd_cred_append, 2, 0),
+	SHELL_CMD_ARG(store, NULL,
+		      "store <ca|cert> <crc32>\nWrite the buffer to the modem (modem offline)",
+		      cmd_cred_store, 3, 0),
+	SHELL_SUBCMD_SET_END);
+#endif
+
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_waterlevel,
 	SHELL_CMD_ARG(start, NULL,
 		      "start [endpoint [server-uri]]\nStart the RD client", cmd_start, 1, 2),
@@ -179,6 +250,9 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_waterlevel,
 	SHELL_CMD_ARG(status, NULL, "Show simulation, last sample and config", cmd_status, 1,
 		      0),
 	SHELL_CMD_ARG(send, NULL, "Send the sensor values now", cmd_send, 1, 0),
+#if defined(CONFIG_MODEM_KEY_MGMT)
+	SHELL_CMD(cred, &sub_cred, "Upload modem credentials (scripts/provision_nrf9160.py)", NULL),
+#endif
 	SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(waterlevel, &sub_waterlevel, "Waterlevel monitor commands", NULL);

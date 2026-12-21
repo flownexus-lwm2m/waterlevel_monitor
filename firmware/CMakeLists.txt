@@ -30,12 +30,5 @@ target_sources_ifdef(CONFIG_WATERLEVEL_SIM app PRIVATE src/sim.c)
 target_sources_ifdef(CONFIG_DATE_TIME app PRIVATE src/clock.c)
 target_sources_ifdef(CONFIG_FOTA_DOWNLOAD app PRIVATE src/fota.c)
 
-if(CONFIG_MODEM_KEY_MGMT)
-  set(wl_cert_dir ${CMAKE_CURRENT_BINARY_DIR}/certs)
-  zephyr_include_directories(${wl_cert_dir})
-  generate_inc_file_for_target(app certs/isrg_root_x1.pem ${wl_cert_dir}/isrg_root_x1.pem.inc)
-  generate_inc_file_for_target(app certs/isrg_root_x2.pem ${wl_cert_dir}/isrg_root_x2.pem.inc)
-endif()
-
 # The custom LwM2M object uses the engine's object API (lwm2m_object.h)
 target_include_directories(app PRIVATE ${ZEPHYR_BASE}/subsys/net/lib/lwm2m)
