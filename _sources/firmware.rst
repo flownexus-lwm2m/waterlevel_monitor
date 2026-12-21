@@ -347,7 +347,7 @@ Kconfig Options
      - Start the autostart registration only after the connection manager
        reports the network as connected.
    * - ``CONFIG_LWM2M_APP_FIRMWARE_VERSION``
-     - ``v1.1.0``
+     - ``v`` and root ``VERSION`` file
      - Value of ``3/0/3``.
    * - ``CONFIG_WATERLEVEL_FOTA_SEC_TAG``
      - ``42769``
