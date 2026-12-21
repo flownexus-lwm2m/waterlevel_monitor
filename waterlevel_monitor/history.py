@@ -153,9 +153,7 @@ def history_chart(
     columns = [[r[1] for r in rows]]
     if width is not None:
         columns += [[r[2] for r in rows], [r[3] for r in rows]]
-    x, columns = with_gaps(
-        [epoch(r[0]) for r in rows], columns, 3 * width.total_seconds() if width else None
-    )
+    x, columns = with_gaps([epoch(r[0]) for r in rows], columns)
     minimum = spec.format(min(r[2] for r in rows))
     maximum = spec.format(max(r[3] for r in rows))
     chart = Chart(
