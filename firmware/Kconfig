@@ -53,7 +53,8 @@ config WATERLEVEL_SEC_TAG
 	help
 	  Holds the deployment Root CA, the device certificate chain, and the
 	  device private key that the modem generates (AT%KEYGEN). LwM2M DTLS
-	  and HTTPS FOTA use this tag. scripts/provision_nrf9160.py writes it.
+	  and HTTPS FOTA use this tag. scripts/provision_nrf9160.py writes
+	  the default tag; change SEC_TAG there too.
 
 config WATERLEVEL_SAMPLING_INTERVAL
 	int "Default sampling interval in seconds (42769/0/0)"

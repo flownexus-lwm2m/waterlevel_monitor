@@ -18,7 +18,9 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/net/http/parser_url.h>
 #include <zephyr/net/lwm2m.h>
+#include <zephyr/net/net_ip.h>
 #include <zephyr/task_wdt/task_wdt.h>
 
 #if defined(CONFIG_MODEM_INFO)
@@ -156,6 +158,8 @@ static struct {
 	bool paused;
 	bool registered;
 	bool have_sample;
+	/* Stopped by command: no retries until APP_CMD_START */
+	bool stopped;
 	uint32_t backoff_s;
 	k_timepoint_t retry_at;
 } link;
@@ -417,10 +421,8 @@ static const char *endpoint_name(void)
 	return CONFIG_LWM2M_APP_ID;
 }
 
-static void link_failed(const char *reason)
+static void link_stop(void)
 {
-	LOG_WRN("%s, next attempt in %u s", reason, link.backoff_s);
-
 	if (link.paused) {
 		lwm2m_engine_resume();
 		link.paused = false;
@@ -430,8 +432,17 @@ static void link_failed(const char *reason)
 		link.started = false;
 	}
 	link.registered = false;
+	link.retry_at = sys_timepoint_calc(K_FOREVER);
 	(void)network_disconnect();
+}
 
+static void link_failed(const char *reason)
+{
+	link_stop();
+	if (link.stopped) {
+		return;
+	}
+	LOG_WRN("%s, next attempt in %u s", reason, link.backoff_s);
 	link.retry_at = sys_timepoint_calc(K_SECONDS(link.backoff_s));
 	link.backoff_s = MIN(link.backoff_s * 2U, BACKOFF_MAX_S);
 }
@@ -488,7 +499,8 @@ static void on_network(const struct net_msg *msg)
 				lwm2m_engine_resume();
 				link.paused = false;
 			}
-		} else if (IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART) && !retry_pending()) {
+		} else if (IS_ENABLED(CONFIG_LWM2M_APP_AUTOSTART) && !retry_pending() &&
+			   !link.stopped) {
 			client_start(endpoint_name());
 		}
 		break;
@@ -610,10 +622,16 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 						LOG_WRN("LwM2M client already started");
 						break;
 					}
+					link.stopped = false;
 					link.retry_at = sys_timepoint_calc(K_FOREVER);
 					client_start(msg.cmd.endpoint[0] != '\0'
 							     ? msg.cmd.endpoint
 							     : endpoint_name());
+					break;
+				case APP_CMD_STOP:
+					link.stopped = true;
+					link_stop();
+					LOG_INF("LwM2M client and network stopped");
 					break;
 				}
 			}
@@ -682,10 +700,40 @@ static int load_credentials(struct lwm2m_ctx *ctx)
 	ARG_UNUSED(ctx);
 	return 0;
 }
+
+/* The engine verifies the server certificate only for a host name, not an IP literal. */
+static bool server_uri_is_verifiable(void)
+{
+	struct http_parser_url url;
+	struct net_in6_addr addr6;
+	struct net_in_addr addr4;
+	char uri[256];
+	char *host;
+
+	if (lwm2m_get_string(&LWM2M_OBJ(0, 0, 0), uri, sizeof(uri)) < 0) {
+		return false;
+	}
+	http_parser_url_init(&url);
+	if (strncmp(uri, "coaps://", strlen("coaps://")) != 0 ||
+	    http_parser_parse_url(uri, strlen(uri), 0, &url) != 0 ||
+	    (url.field_set & BIT(UF_HOST)) == 0) {
+		return false;
+	}
+	host = &uri[url.field_data[UF_HOST].off];
+	host[url.field_data[UF_HOST].len] = '\0';
+	return net_addr_pton(NET_AF_INET6, host, &addr6) < 0 &&
+	       net_addr_pton(NET_AF_INET, host, &addr4) < 0;
+}
 #endif
 
 int lwm2m_client_start(const char *endpoint)
 {
+#if defined(CONFIG_LWM2M_DTLS_SUPPORT)
+	if (!server_uri_is_verifiable()) {
+		LOG_ERR("DTLS server URI needs coaps:// and a host name, not an IP address");
+		return -EINVAL;
+	}
+#endif
 	LOG_INF("Start LwM2M Client: %s", endpoint);
 	return lwm2m_rd_client_start(&client_ctx, endpoint, 0, rd_client_event, observe_cb);
 }

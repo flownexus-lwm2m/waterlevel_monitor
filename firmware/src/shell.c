@@ -38,6 +38,19 @@ static int cmd_start(const struct shell *sh, size_t argc, char **argv)
 	return ret;
 }
 
+static int cmd_stop(const struct shell *sh, size_t argc, char **argv)
+{
+	struct cmd_msg cmd = {.cmd = APP_CMD_STOP};
+	int ret = zbus_chan_pub(&cmd_chan, &cmd, K_MSEC(100));
+
+	if (ret < 0) {
+		shell_error(sh, "stop failed: %d", ret);
+		return ret;
+	}
+	shell_print(sh, "stop: ok");
+	return 0;
+}
+
 #if defined(CONFIG_WATERLEVEL_SIM)
 static int parse_double(const struct shell *sh, const char *arg, double *out)
 {
@@ -234,6 +247,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_cred,
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_waterlevel,
 	SHELL_CMD_ARG(start, NULL,
 		      "start [endpoint [server-uri]]\nStart the RD client", cmd_start, 1, 2),
+	SHELL_CMD_ARG(stop, NULL, "Stop the RD client and the network, no retries", cmd_stop, 1,
+		      0),
 #if defined(CONFIG_WATERLEVEL_SIM)
 	SHELL_CMD_ARG(auto, NULL,
 		      "auto <on|off>\nEnable or freeze the simulated profile", cmd_auto, 2, 0),

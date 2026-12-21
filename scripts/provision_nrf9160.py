@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import base64
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,9 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 AT_DONE_RE = re.compile(
     r"^(OK|ERROR|\+CM[ES] ERROR: .*|Sending AT command failed .*)$", re.MULTILINE
 )
+STOP_DONE_RE = re.compile(r"^stop( failed)?: (ok|-?\d+)$", re.MULTILINE)
+BOOT_RE = re.compile(r"\*\*\* Booting ")
+STORE_ATTEMPTS = 3
 CRED_DONE_RE = re.compile(r"^cred: (ok|error) (-?\d+)$", re.MULTILINE)
 
 
@@ -88,8 +92,16 @@ def chunks(data: bytes, size: int = CHUNK_LEN) -> Iterator[str]:
 class Shell:
     """Zephyr shell on a serial port (pyserial interface: read, write, in_waiting)."""
 
-    def __init__(self, port) -> None:
+    def __init__(self, port, settle: float = 1.0) -> None:
         self.port = port
+        self.settle = settle
+
+    def stop_client(self) -> None:
+        """Stop the LwM2M client, whose retries would switch LTE on again."""
+        response = self.run("waterlevel stop", STOP_DONE_RE)
+        if STOP_DONE_RE.search(response).group(2) != "ok":
+            raise ProvisionError("waterlevel stop failed")
+        time.sleep(self.settle)
 
     def run(self, command: str, done: re.Pattern[str], timeout: float = 10.0) -> str:
         self.port.reset_input_buffer()
@@ -125,17 +137,23 @@ class Shell:
     def store(self, name: str, pem: bytes) -> None:
         if len(pem) > MAX_CRED_LEN:
             raise ProvisionError(f"{name}: {len(pem)} bytes, the modem limit is {MAX_CRED_LEN}")
-        self.cred("clear")
-        for chunk in chunks(pem):
-            self.cred(f"append {chunk}")
-        self.cred(f"store {name} {zlib.crc32(pem):08x}")
+        for attempt in range(STORE_ATTEMPTS):
+            try:
+                self.cred("clear")
+                for chunk in chunks(pem):
+                    self.cred(f"append {chunk}")
+                self.cred(f"store {name} {zlib.crc32(pem):08x}")
+                return
+            except ProvisionError:
+                if attempt == STORE_ATTEMPTS - 1:
+                    raise
+                time.sleep(self.settle)
 
 
 def provision(
     shell: Shell,
     sign: Callable[[str, bytes], bytes],
     root_ca: bytes,
-    tag: int = SEC_TAG,
     force: bool = False,
     log: Callable[[str], None] = print,
 ) -> str:
@@ -143,6 +161,7 @@ def provision(
 
     ``sign(endpoint, csr_der)`` returns the PEM chain (device, Intermediate CA).
     """
+    tag = SEC_TAG
     endpoint = f"urn:imei:{parse_imei(shell.at('AT+CGSN'))}"
     log(f"Endpoint {endpoint}")
 
@@ -150,6 +169,7 @@ def provision(
     if KEY in present and not force:
         raise ProvisionError(f"sec_tag {tag} already holds a device key; use --force to replace it")
 
+    shell.stop_client()
     shell.at("AT+CFUN=4", timeout=30)
     for cred_type in sorted(present):
         shell.at(f"AT%CMNG=3,{tag},{cred_type}")
@@ -168,6 +188,13 @@ def provision(
 
 
 def pki_signer(flownexus_dir: Path, ca_dir: Path, out_dir: Path) -> Callable[[str, bytes], bytes]:
+    pki = flownexus_dir / "devtools/pki.py"
+    for path in (pki, ca_dir / "ca-intermediate.pem", ca_dir / "ca-intermediate.key"):
+        if not path.is_file():
+            raise ProvisionError(f"{path} is missing")
+    if shutil.which("uv") is None:
+        raise ProvisionError("uv is not installed")
+
     def sign(endpoint: str, csr: bytes) -> bytes:
         name = endpoint.replace(":", "_")
         cert, chain = out_dir / f"{name}.pem", out_dir / f"{name}-chain.pem"
@@ -175,7 +202,7 @@ def pki_signer(flownexus_dir: Path, ca_dir: Path, out_dir: Path) -> Callable[[st
             csr_path = Path(tmp) / "device.csr"
             csr_path.write_bytes(csr)
             subprocess.run(
-                ["uv", "run", str(flownexus_dir / "devtools/pki.py"), "sign-csr", "--force"]
+                ["uv", "run", str(pki), "sign-csr", "--force"]
                 + ["--dir", str(ca_dir), "--csr", str(csr_path), "--endpoint", endpoint]
                 + ["--out", str(cert), "--chain-out", str(chain)],
                 check=True,
@@ -198,12 +225,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--out-dir", type=Path, help="device certificates (default: <ca-dir>/../devices)"
     )
-    parser.add_argument(
-        "--sec-tag",
-        type=int,
-        default=SEC_TAG,
-        help="CONFIG_WATERLEVEL_SEC_TAG of the build (default: %(default)s)",
-    )
     parser.add_argument("--force", action="store_true", help="replace an existing device key")
     args = parser.parse_args(argv)
 
@@ -217,10 +238,15 @@ def main(argv: list[str] | None = None) -> int:
         sign = pki_signer(args.flownexus_dir.expanduser().resolve(), ca_dir, out_dir)
         with serial.Serial(args.port, 115200, timeout=0.1, write_timeout=5) as port:
             shell = Shell(port)
-            provision(shell, sign, root_ca, args.sec_tag, args.force)
+            port.write(b"\x03")  # discard a partly typed line
+            time.sleep(0.2)
+            provision(shell, sign, root_ca, args.force)
             shell.at("AT+CFUN=0", timeout=30)
-            port.write(b"kernel reboot cold\r")
-            port.flush()
+            try:
+                shell.run("kernel reboot cold", BOOT_RE, timeout=30)
+            except ProvisionError:
+                print("Credentials stored, but no boot message: restart the device")
+                return 0
     except (ProvisionError, OSError, subprocess.CalledProcessError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

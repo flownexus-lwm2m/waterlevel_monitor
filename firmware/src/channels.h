@@ -62,6 +62,8 @@ enum app_cmd {
 	APP_CMD_DELIVERED,
 	/* shell -> lwm2m: start RD client with endpoint */
 	APP_CMD_START,
+	/* shell -> lwm2m: stop RD client and network, no retries */
+	APP_CMD_STOP,
 };
 
 /* shell/send_cb -> lwm2m */

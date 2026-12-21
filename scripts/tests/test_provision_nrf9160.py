@@ -29,6 +29,8 @@ class FakeDevice:
         self.commands: list[str] = []
         self.offline = False
         self.corrupt = False
+        self.store_failures = 0
+        self.client_running = True
         self.upload = b""
         self.rx = b""
         self.tx = b""
@@ -60,6 +62,9 @@ class FakeDevice:
     def handle(self, command: str) -> str:
         if command.startswith("at "):
             return self.at(command[3:])
+        if command == "waterlevel stop":
+            self.client_running = False
+            return "stop: ok"
         verb, *args = command.removeprefix("waterlevel cred ").split()
         if verb == "clear":
             self.upload = b""
@@ -68,7 +73,10 @@ class FakeDevice:
         elif verb == "store":
             if self.corrupt or int(args[1], 16) != zlib.crc32(self.upload):
                 return "cred: error -77"
-            if not self.offline:
+            if self.store_failures:
+                self.store_failures -= 1
+                return "cred: error -1"
+            if not self.offline or self.client_running:
                 return "cred: error -1"
             self.creds[prov.SEC_TAG, {"ca": prov.CA, "cert": prov.CERT}[args[0]]] = self.upload
         return f"cred: ok {len(self.upload)}"
@@ -101,7 +109,7 @@ def run(device: FakeDevice, **kwargs) -> str:
         assert (endpoint, csr) == (f"urn:imei:{IMEI}", CSR)
         return CHAIN
 
-    return prov.provision(prov.Shell(device), sign, ROOT, log=lambda _: None, **kwargs)
+    return prov.provision(prov.Shell(device, settle=0), sign, ROOT, log=lambda _: None, **kwargs)
 
 
 def test_provision_writes_one_tag():
@@ -120,6 +128,7 @@ def test_existing_key_needs_force():
         run(device)
     assert device.creds == {(prov.SEC_TAG, prov.KEY): b"old"}
     assert not device.offline
+    assert device.client_running
     run(device, force=True)
     assert device.creds[prov.SEC_TAG, prov.KEY] == b"key"
 
@@ -129,6 +138,18 @@ def test_corrupt_upload_fails():
     device.corrupt = True
     with pytest.raises(prov.ProvisionError, match="cred store failed: -77"):
         run(device)
+
+
+def test_store_is_retried():
+    device = FakeDevice()
+    device.store_failures = 2
+    run(device)
+    assert device.creds[prov.SEC_TAG, prov.CERT] == CHAIN
+
+
+def test_signer_checks_its_inputs_first(tmp_path):
+    with pytest.raises(prov.ProvisionError, match="pki.py is missing"):
+        prov.pki_signer(tmp_path, tmp_path, tmp_path)
 
 
 def test_at_error_is_reported():

@@ -424,6 +424,9 @@ also enabled. The commands ``auto``, ``set-pressure``, ``set-depth`` and
    * - ``waterlevel start [endpoint [server-uri]]``
      - Start the registration. Without arguments, the client uses
        ``CONFIG_LWM2M_APP_ID`` and the current ``0/0/0``.
+   * - ``waterlevel stop``
+     - Stop the client and the network, without retries, until
+       ``waterlevel start`` or a restart.
    * - ``waterlevel auto <on|off>``
      - Start or stop the automatic simulation profile.
    * - ``waterlevel set-pressure <0|1> <kPa>``
@@ -466,9 +469,10 @@ Thingy:91
   modem cannot read the IMEI, the endpoint is ``waterlevel-thingy91``, which
   the server rejects because it does not match the device certificate.
 - **Transport security:** Datagram Transport Layer Security (DTLS) 1.2 with
-  X.509 certificates and Connection ID (CID), offloaded to the modem. Use a
-  DNS host name in the server URI: with an IP address, the LwM2M engine does
-  not verify the server certificate.
+  X.509 certificates and Connection ID (CID), offloaded to the modem. The
+  client does not start with a ``coap://`` server URI or an IP address,
+  because the LwM2M engine verifies the server certificate only for a DNS
+  host name.
 - **Logs and shell:** UART0 at 115200 baud, on the first USB serial port of
   the Thingy:91 (for example ``/dev/ttyACM0``).
 - **Modem shell:** ``at <command>`` sends an AT command to the modem, for
@@ -479,7 +483,10 @@ Thingy:91
   Release Assistance Indication (AS-RAI via ``CONFIG_LWM2M_CLIENT_UTILS_RAI``),
   LwM2M Queue Mode (``UQ``, online for 10 s after the last message), and a
   registration lifetime of 3600 s. In Queue Mode, the client sends a
-  registration update before the first message after a sleep period.
+  registration update before the first message after a sleep period. The DTLS
+  socket stays open during sleep
+  (``CONFIG_LWM2M_RD_CLIENT_STOP_POLLING_AT_IDLE``), so the CID session
+  continues without a new handshake.
   ``CONFIG_PM_DEVICE_RUNTIME`` suspends ``i2c2`` between transfers.
   ``network.c`` disables the ADP5360 3.3 V ``BUCKBOOST`` regulator on
   ``LTE_LC_EVT_MODEM_SLEEP_ENTER`` and on ``network_disconnect()``, and enables
@@ -594,9 +601,10 @@ to this repository (or ``--flownexus-dir``) and the build with shell:
 
 The script does these steps:
 
-#. Read the IMEI and set the modem offline.
-#. Delete the old credentials. If the tag already holds a device key, the
-   script stops, unless ``--force`` is set.
+#. Read the IMEI. If the tag already holds a device key, the script stops,
+   unless ``--force`` is set.
+#. Stop the LwM2M client, set the modem offline and delete the old
+   credentials.
 #. Generate the key and sign the certificate signing request (CSR) with
    ``flownexus/devtools/pki.py``.
 #. Write the certificate chain and the Root CA, then restart the device.
@@ -608,6 +616,9 @@ and its files, see `Device Security
 
 Power Consumption
 .................
+
+The figures are from a plaintext CoAP build. They do not include the DTLS
+overhead.
 
 Current consumption was measured on the battery input at 3.7 V with a Nordic
 Power Profiler Kit II (PPK2) in source meter mode, with the SWD probe and USB

@@ -40,3 +40,5 @@
   expected: "42"
 - command: "lwm2m read /3323/0/5701 -s"
   expected: "kPa"
+- command: "waterlevel stop"
+  expected: "stop: ok"
