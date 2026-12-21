@@ -38,11 +38,13 @@ LEGACY_CA_TAG = 42770  # ISRG Root X2 of firmware up to v1.2.0
 CA, CERT, KEY = 0, 1, 2  # AT%CMNG credential types
 CHUNK_LEN = 160  # multiple of 4, below CONFIG_SHELL_CMD_BUFF_SIZE
 MAX_CRED_LEN = 4096
+MIN_MODEM_FW = (1, 3, 5)  # first version with X.509 over DTLS and Connection ID
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 AT_DONE_RE = re.compile(
     r"^(OK|ERROR|\+CM[ES] ERROR: .*|Sending AT command failed .*)$", re.MULTILINE
 )
-STOP_DONE_RE = re.compile(r"^stop( failed)?: (ok|-?\d+)$", re.MULTILINE)
+# "stop: ok" only confirms the request; the log line follows when the client is down
+STOP_DONE_RE = re.compile(r"^stop failed: -?\d+$|LwM2M client and network (stopped)$", re.MULTILINE)
 BOOT_RE = re.compile(r"\*\*\* Booting ")
 STORE_ATTEMPTS = 3
 CRED_DONE_RE = re.compile(r"^cred: (ok|error) (-?\d+)$", re.MULTILINE)
@@ -64,9 +66,18 @@ def parse_imei(response: str) -> str:
     return match.group(1)
 
 
+def check_modem_firmware(response: str) -> None:
+    match = re.search(r"^mfw_nrf9160_(\d+)\.(\d+)\.(\d+)", response, re.MULTILINE)
+    if not match:
+        raise ProvisionError(f"no nRF9160 modem firmware in response: {response!r}")
+    if tuple(map(int, match.groups())) < MIN_MODEM_FW:
+        minimum = ".".join(map(str, MIN_MODEM_FW))
+        raise ProvisionError(f"modem firmware {match.group()} is older than {minimum}")
+
+
 def parse_cred_types(response: str, tag: int) -> set[int]:
     """Return the credential types that AT%CMNG=1 lists for the tag."""
-    return {int(t) for t in re.findall(rf"^%CMNG: {tag},(\d+)", response, re.MULTILINE)}
+    return {int(t) for t in re.findall(rf"^%CMNG: {tag},\s*(\d+)", response, re.MULTILINE)}
 
 
 def parse_keygen(response: str) -> bytes:
@@ -98,10 +109,9 @@ class Shell:
 
     def stop_client(self) -> None:
         """Stop the LwM2M client, whose retries would switch LTE on again."""
-        response = self.run("waterlevel stop", STOP_DONE_RE)
-        if STOP_DONE_RE.search(response).group(2) != "ok":
+        response = self.run("waterlevel stop", STOP_DONE_RE, timeout=60)
+        if not STOP_DONE_RE.search(response).group(1):
             raise ProvisionError("waterlevel stop failed")
-        time.sleep(self.settle)
 
     def run(self, command: str, done: re.Pattern[str], timeout: float = 10.0) -> str:
         self.port.reset_input_buffer()
@@ -162,6 +172,7 @@ def provision(
     ``sign(endpoint, csr_der)`` returns the PEM chain (device, Intermediate CA).
     """
     tag = SEC_TAG
+    check_modem_firmware(shell.at("AT+CGMR"))
     endpoint = f"urn:imei:{parse_imei(shell.at('AT+CGSN'))}"
     log(f"Endpoint {endpoint}")
 

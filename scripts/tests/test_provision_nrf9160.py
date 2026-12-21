@@ -31,6 +31,10 @@ class FakeDevice:
         self.corrupt = False
         self.store_failures = 0
         self.client_running = True
+        self.modem_fw = "mfw_nrf9160_1.3.6"
+        self.stop_reply = (
+            "stop: ok\n[00:01:02.000,000] <inf> app_lwm2m: LwM2M client and network stopped"
+        )
         self.upload = b""
         self.rx = b""
         self.tx = b""
@@ -63,8 +67,8 @@ class FakeDevice:
         if command.startswith("at "):
             return self.at(command[3:])
         if command == "waterlevel stop":
-            self.client_running = False
-            return "stop: ok"
+            self.client_running = "stopped" not in self.stop_reply
+            return self.stop_reply
         verb, *args = command.removeprefix("waterlevel cred ").split()
         if verb == "clear":
             self.upload = b""
@@ -82,6 +86,8 @@ class FakeDevice:
         return f"cred: ok {len(self.upload)}"
 
     def at(self, command: str) -> str:
+        if command == "AT+CGMR":
+            return f"{self.modem_fw}\n\nOK"
         if command == "AT+CGSN":
             return f"{IMEI}\n\nOK"
         if command == "AT+CFUN=4":
@@ -131,6 +137,29 @@ def test_existing_key_needs_force():
     assert device.client_running
     run(device, force=True)
     assert device.creds[prov.SEC_TAG, prov.KEY] == b"key"
+
+
+@pytest.mark.parametrize("modem_fw", ["mfw_nrf9160_1.3.4", "mfw_nrf91x1_2.0.2"])
+def test_unsupported_modem_firmware_keeps_credentials(modem_fw):
+    device = FakeDevice({(prov.SEC_TAG, prov.CA): b"old"})
+    device.modem_fw = modem_fw
+    with pytest.raises(prov.ProvisionError, match="modem firmware"):
+        run(device, force=True)
+    assert device.creds == {(prov.SEC_TAG, prov.CA): b"old"}
+    assert device.client_running
+
+
+def test_failed_stop_keeps_credentials():
+    device = FakeDevice({(prov.SEC_TAG, prov.CA): b"old"})
+    device.stop_reply = "stop failed: -11"
+    with pytest.raises(prov.ProvisionError, match="stop failed"):
+        run(device)
+    assert device.creds == {(prov.SEC_TAG, prov.CA): b"old"}
+
+
+def test_parse_cred_types_accepts_spaces():
+    response = '%CMNG: 42769,0,"AB"\n%CMNG: 42769, 2, "CD"\n%CMNG: 42770,1,"EF"\nOK\n'
+    assert prov.parse_cred_types(response, 42769) == {0, 2}
 
 
 def test_corrupt_upload_fails():

@@ -469,7 +469,8 @@ Thingy:91
   modem cannot read the IMEI, the endpoint is ``waterlevel-thingy91``, which
   the server rejects because it does not match the device certificate.
 - **Transport security:** Datagram Transport Layer Security (DTLS) 1.2 with
-  X.509 certificates and Connection ID (CID), offloaded to the modem. The
+  X.509 certificates and Connection ID (CID), offloaded to the modem. This
+  needs modem firmware 1.3.5 or later. The
   client does not start with a ``coap://`` server URI or an IP address,
   because the LwM2M engine verifies the server certificate only for a DNS
   host name.
@@ -601,8 +602,8 @@ to this repository (or ``--flownexus-dir``) and the build with shell:
 
 The script does these steps:
 
-#. Read the IMEI. If the tag already holds a device key, the script stops,
-   unless ``--force`` is set.
+#. Check the modem firmware (1.3.5 or later) and read the IMEI. If the tag
+   already holds a device key, the script stops, unless ``--force`` is set.
 #. Stop the LwM2M client, set the modem offline and delete the old
    credentials.
 #. Generate the key and sign the certificate signing request (CSR) with
