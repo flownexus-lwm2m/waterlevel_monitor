@@ -244,10 +244,15 @@ so the server stores them with their sampling time:
 
 - The device sends only while it is registered and the network is up.
 - After a registration, the device sends the cached samples immediately.
-- A Send holds at most ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS`` (80) records.
-  The engine splits a larger backlog into several smaller messages. If
-  samples remain after the engine message pool is used up, the device sends
-  again 1 s after the next acknowledgement.
+- A message holds at most ``CONFIG_LWM2M_COAP_MAX_MSG_SIZE`` bytes (950 on the
+  Thingy:91). The engine splits more samples into several messages. For each
+  split it logs the errors ``unable to encode senml cbor msg`` or
+  ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS too small``, which are harmless. If
+  samples remain after the engine message pool (10 messages) is used up, the
+  device sends again 1 s after the next acknowledgement.
+- Block-wise transfer is off. In Queue Mode, the engine buffers a Send until the
+  registration update is complete and then sends it without a split into blocks,
+  so the modem refuses a message above 1 kB (``err 22``).
 - The cache rejects samples before the first time sync (timestamp before
   November 2023). These values are only in the next Send, without timestamp.
 

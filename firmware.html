@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=52c8db26"></script>
+    <script src="_static/documentation_options.js?v=e934593b"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>document.addEventListener("DOMContentLoaded", () => {
@@ -69,7 +69,7 @@
     <link rel="prev" title="Waterlevel Monitor" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v1.3.0" />
+  <meta name="docsearch:version" content="v1.3.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -637,10 +637,15 @@ so the server stores them with their sampling time:</p>
 <ul class="simple">
 <li><p>The device sends only while it is registered and the network is up.</p></li>
 <li><p>After a registration, the device sends the cached samples immediately.</p></li>
-<li><p>A Send holds at most <code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_RW_SENML_CBOR_RECORDS</span></code> (80) records.
-The engine splits a larger backlog into several smaller messages. If
-samples remain after the engine message pool is used up, the device sends
-again 1 s after the next acknowledgement.</p></li>
+<li><p>A message holds at most <code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_COAP_MAX_MSG_SIZE</span></code> bytes (950 on the
+Thingy:91). The engine splits more samples into several messages. For each
+split it logs the errors <code class="docutils literal notranslate"><span class="pre">unable</span> <span class="pre">to</span> <span class="pre">encode</span> <span class="pre">senml</span> <span class="pre">cbor</span> <span class="pre">msg</span></code> or
+<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_RW_SENML_CBOR_RECORDS</span> <span class="pre">too</span> <span class="pre">small</span></code>, which are harmless. If
+samples remain after the engine message pool (10 messages) is used up, the
+device sends again 1 s after the next acknowledgement.</p></li>
+<li><p>Block-wise transfer is off. In Queue Mode, the engine buffers a Send until the
+registration update is complete and then sends it without a split into blocks,
+so the modem refuses a message above 1 kB (<code class="docutils literal notranslate"><span class="pre">err</span> <span class="pre">22</span></code>).</p></li>
 <li><p>The cache rejects samples before the first time sync (timestamp before
 November 2023). These values are only in the next Send, without timestamp.</p></li>
 <li><p>If a Send fails, the device puts its samples back into the cache and sends
