@@ -150,8 +150,9 @@ variables:
      - Registration client callback
      - Registration state.
    * - ``cmd_chan``
-     - Shell
-     - ``waterlevel send`` request.
+     - Shell, Send callback
+     - Shell requests (``send``, ``start``, ``stop``), first acknowledged Send,
+       remaining cached samples.
 
 A shorter interval in object 42769 takes effect immediately. A longer
 interval takes effect after the next sample or report.
@@ -478,7 +479,8 @@ Thingy:91
   because the LwM2M engine verifies the server certificate only for a DNS
   host name.
 - **Logs and shell:** UART0 at 115200 baud, on the first USB serial port of
-  the Thingy:91 (for example ``/dev/ttyACM0``).
+  the Thingy:91 (``/dev/serial/by-id/usb-Nordic_Semiconductor_Thingy*-if01``).
+  The ``/dev/ttyACM*`` numbers change when a J-Link probe is connected.
 - **Modem shell:** ``at <command>`` sends an AT command to the modem, for
   example ``at AT+CEREG?``. ``at events_enable`` prints the modem
   notifications.
@@ -565,7 +567,9 @@ The build contains MCUboot (``mcuboot/zephyr/zephyr.hex``) and the signed
 application with TF-M (``firmware/zephyr/zephyr.signed.hex``). Flash them
 with J-Link through an external 1.8 V SWD probe, for example the debug output
 of a Nordic development kit, connected to the SWD connector of the Thingy:91.
-Set switch SW2 of the Thingy:91 to nRF91.
+Set switch SW2 of the Thingy:91 to nRF91. If the probe is a development kit,
+make sure that it connects to the Thingy:91 and not to its own chip: the word
+at ``0x00FF0140`` (``FICR.SIPINFO``) reads ``0x00009160`` on the Thingy:91.
 
 For the first flash, flash both MCUboot and the signed application. Do this
 also once on devices with firmware up to v1.2.0: their MCUboot contains the
@@ -601,7 +605,7 @@ to this repository (or ``--flownexus-dir``) and the build with shell:
 
 .. code-block:: console
 
-   host:~/workspace/waterlevel_monitor$ uv run scripts/provision_nrf9160.py --port /dev/ttyACM0 --ca-dir ~/flownexus-pki/ca
+   host:~/workspace/waterlevel_monitor$ uv run scripts/provision_nrf9160.py --port /dev/serial/by-id/usb-Nordic_Semiconductor_Thingy*-if01 --ca-dir ~/flownexus-pki/ca
 
 The script does these steps:
 
