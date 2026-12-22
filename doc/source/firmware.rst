@@ -256,7 +256,10 @@ so the server stores them with their sampling time:
   them again after the next registration. If only the acknowledgement was
   lost, the server receives these samples twice, with the same timestamps.
 
-The cache is in RAM, so a reset loses it.
+On the Thingy:91, a message without acknowledgement times out after 155 s to
+233 s (``CONFIG_COAP_INIT_ACK_TIMEOUT_MS=5000``, 4 retransmissions). This
+gives the modem time to connect in weak coverage. The cache is in RAM, so a
+reset loses it.
 
 - **Firmware update rollback:** MCUboot boots a new image in test mode.
   The device confirms the image only after the first acknowledged Send
