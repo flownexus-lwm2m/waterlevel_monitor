@@ -34,6 +34,8 @@
 
 #include "app.h"
 #include "channels.h"
+#include "lwm2m_engine.h"
+#include "lwm2m_registry.h"
 
 LOG_MODULE_REGISTER(app_lwm2m, LOG_LEVEL_INF);
 
@@ -115,6 +117,8 @@ static const struct lwm2m_obj_path cached_paths[] = {
 
 static struct lwm2m_time_series_elem cache_buf[ARRAY_SIZE(cached_paths)]
 					       [CONFIG_WATERLEVEL_CACHE_ENTRIES];
+/* Read positions of the caches up to which the server has all samples */
+static struct ring_buf_index acked_get[ARRAY_SIZE(cached_paths)];
 #endif
 
 static const struct lwm2m_obj_path config_paths[] = {
@@ -143,6 +147,7 @@ BUILD_ASSERT(ARRAY_SIZE(reg_paths) <= CONFIG_LWM2M_COMPOSITE_PATH_LIST_SIZE,
 static struct lwm2m_ctx client_ctx;
 /* The last Send left cached samples behind (engine message pool exhausted) */
 static atomic_t backlog;
+static atomic_t send_failed;
 static int delivery_wdt = -1;
 static uint32_t boots_without_delivery;
 
@@ -290,10 +295,58 @@ static int cache_init(void)
 	}
 	return 0;
 }
+
+static bool messages_pending(void)
+{
+	bool pending = false;
+
+	lwm2m_client_lock(&client_ctx);
+	ARRAY_FOR_EACH_PTR(client_ctx.pendings, p) {
+		pending |= p->data != NULL;
+	}
+	lwm2m_client_unlock(&client_ctx);
+	return pending;
+}
+
+/* The engine drops samples when it encodes a Send; put them back if it failed */
+static void cache_sync(void)
+{
+	/* Read before send_failed: a failed message sets the flag first */
+	bool pending = messages_pending();
+	bool failed = atomic_clear(&send_failed) != 0;
+
+	if (pending && !failed) {
+		return;
+	}
+
+	lwm2m_registry_lock();
+	for (size_t i = 0; i < ARRAY_SIZE(cached_paths); i++) {
+		struct ring_buf *rb = &lwm2m_cache_entry_get_by_object(&cached_paths[i])->rb;
+		struct lwm2m_time_series_elem *oldest;
+
+		if (failed) {
+			rb->get = acked_get[i];
+			/* Newer samples may have overwritten the oldest ones */
+			while (ring_buf_size_get(rb) > ring_buf_capacity_get(rb)) {
+				ring_buf_get_claim(rb, (uint8_t **)&oldest, sizeof(*oldest));
+				ring_buf_get_finish(rb, sizeof(*oldest));
+			}
+		}
+		acked_get[i] = rb->get;
+	}
+	lwm2m_registry_unlock();
+	if (failed) {
+		LOG_INF("Send failed, %d samples cached", lwm2m_client_cached());
+	}
+}
 #else
 static int cache_init(void)
 {
 	return 0;
+}
+
+static void cache_sync(void)
+{
 }
 #endif
 
@@ -320,6 +373,7 @@ static void send_cb(enum lwm2m_send_status status)
 
 	if (status != LWM2M_SEND_STATUS_SUCCESS) {
 		LOG_WRN("Send failed (%d)", status);
+		atomic_set(&send_failed, 1);
 		return;
 	}
 	task_wdt_feed(delivery_wdt);
@@ -612,7 +666,11 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 		if (wdt >= 0) {
 			task_wdt_feed(wdt);
 		}
-		if (zbus_sub_wait_msg(&lwm2m_sub, &chan, &msg, sys_timepoint_timeout(next)) == 0) {
+
+		int ret = zbus_sub_wait_msg(&lwm2m_sub, &chan, &msg, sys_timepoint_timeout(next));
+
+		cache_sync();
+		if (ret == 0) {
 			if (chan == &sample_chan) {
 				update_resources(&msg.sample);
 			} else if (chan == &cfg_chan) {
@@ -768,6 +826,7 @@ int lwm2m_client_start(const char *endpoint)
 int lwm2m_client_init(uint32_t boots)
 {
 	boots_without_delivery = boots;
+	k_mutex_init(&client_ctx.lock);
 
 	lwm2m_set_string(&LWM2M_OBJ(0, 0, 0), CONFIG_LWM2M_APP_SERVER);
 	/* Security mode 2 (certificate) with DTLS, else 3 (NoSec) */

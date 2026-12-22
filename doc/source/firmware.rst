@@ -252,9 +252,11 @@ so the server stores them with their sampling time:
 - The cache rejects samples before the first time sync (timestamp before
   November 2023). These values are only in the next Send, without timestamp.
 
-The cache is in RAM, so a reset loses it. The engine removes samples from the
-cache when it encodes a message, so a Send without acknowledgement also loses
-its samples.
+- If a Send fails, the device puts its samples back into the cache and sends
+  them again after the next registration. If only the acknowledgement was
+  lost, the server receives these samples twice, with the same timestamps.
+
+The cache is in RAM, so a reset loses it.
 
 - **Firmware update rollback:** MCUboot boots a new image in test mode.
   The device confirms the image only after the first acknowledged Send
