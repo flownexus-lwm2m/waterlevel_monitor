@@ -256,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 shell.run("kernel reboot cold", BOOT_RE, timeout=30)
             except ProvisionError, OSError:
-                print("Credentials stored, but no boot message: restart the device")
+                print("Credentials stored, but no boot message: reopen the port and check")
                 return 0
     except (ProvisionError, OSError, subprocess.CalledProcessError) as exc:
         print(f"error: {exc}", file=sys.stderr)
