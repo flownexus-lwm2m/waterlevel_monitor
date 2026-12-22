@@ -208,8 +208,8 @@ static int cmd_cred_append(const struct shell *sh, size_t argc, char **argv)
 static int cmd_cred_store(const struct shell *sh, size_t argc, char **argv)
 {
 	enum modem_key_mgmt_cred_type type;
-	char *end;
-	int ret;
+	unsigned long crc;
+	int ret = 0;
 
 	if (strcmp(argv[1], "ca") == 0) {
 		type = MODEM_KEY_MGMT_CRED_TYPE_CA_CHAIN;
@@ -220,9 +220,13 @@ static int cmd_cred_store(const struct shell *sh, size_t argc, char **argv)
 		return -EINVAL;
 	}
 
-	if (strtoul(argv[2], &end, 16) != crc32_ieee(cred_buf, cred_len) || *end != '\0') {
+	crc = shell_strtoul(argv[2], 16, &ret);
+	if (ret == 0 && cred_len == 0) {
+		ret = -ENODATA;
+	} else if (ret == 0 && crc != crc32_ieee(cred_buf, cred_len)) {
 		ret = -EBADMSG;
-	} else {
+	}
+	if (ret == 0) {
 		ret = modem_key_mgmt_write(CONFIG_WATERLEVEL_SEC_TAG, type, cred_buf, cred_len);
 	}
 	if (ret != 0) {
