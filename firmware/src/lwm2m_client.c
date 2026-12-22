@@ -94,11 +94,10 @@ static const struct lwm2m_obj_path report_paths[] = {
 #if defined(CONFIG_ADP536X)
 	LWM2M_OBJ(3, 0, 7, 0),
 #endif
-#if defined(CONFIG_LWM2M_CLIENT_UTILS_CONN_MON_OBJ_SUPPORT)
-	/* RSRP, RSRQ, cell ID, and SINR */
+#if defined(CONFIG_MODEM_INFO)
+	/* RSRP, RSRQ, and SINR */
 	LWM2M_OBJ(4, 0, 2),
 	LWM2M_OBJ(4, 0, 3),
-	LWM2M_OBJ(4, 0, 8),
 	LWM2M_OBJ(4, 0, 11),
 #endif
 };
@@ -131,14 +130,9 @@ static const struct lwm2m_obj_path reg_paths[] = {
 	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_SAMPLING_INTERVAL_RID),
 	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_REPORT_INTERVAL_RID),
 	LWM2M_OBJ(WATERLEVEL_CFG_OBJ_ID, 0, WATERLEVEL_CFG_PRESSURE_OFFSET_RID),
-#if defined(CONFIG_LWM2M_CLIENT_UTILS_CONN_MON_OBJ_SUPPORT)
-	/* Network bearer, IP address, APN, SMNC, SMCC, and LAC/TAC */
+#if defined(CONFIG_MODEM_INFO)
+	/* Network bearer */
 	LWM2M_OBJ(4, 0, 0),
-	LWM2M_OBJ(4, 0, 4, 0),
-	LWM2M_OBJ(4, 0, 7, 0),
-	LWM2M_OBJ(4, 0, 9),
-	LWM2M_OBJ(4, 0, 10),
-	LWM2M_OBJ(4, 0, 12),
 #endif
 };
 BUILD_ASSERT(ARRAY_SIZE(reg_paths) <= CONFIG_LWM2M_COMPOSITE_PATH_LIST_SIZE,
@@ -439,13 +433,17 @@ static void report_registration(void)
 	}
 }
 
-/* Read cached RSRQ and SINR while the modem is awake (no extra RF wake-up) */
+/* Read cached RSRP, RSRQ and SINR while the modem is awake (no extra RF wake-up) */
 static void update_radio_quality(void)
 {
-#if defined(CONFIG_LWM2M_CLIENT_UTILS_CONN_MON_OBJ_SUPPORT) && defined(CONFIG_MODEM_INFO)
+#if defined(CONFIG_MODEM_INFO)
 	float rsrq;
+	int rsrp;
 	int snr;
 
+	if (modem_info_get_rsrp(&rsrp) == 0) {
+		lwm2m_set_s16(&LWM2M_OBJ(4, 0, 2), (int16_t)rsrp);
+	}
 	if (modem_info_get_rsrq(&rsrq) == 0) {
 		int16_t rsrq_db = (int16_t)(rsrq >= 0.0f ? rsrq + 0.5f : rsrq - 0.5f);
 
@@ -823,10 +821,31 @@ int lwm2m_client_start(const char *endpoint)
 	return lwm2m_rd_client_start(&client_ctx, endpoint, 0, rd_client_event, observe_cb);
 }
 
+#define BEARER_LTE_FDD 6U
+
+/* Without a resource instance, the server cannot read or observe the value */
+static void connmon_init(void)
+{
+#if defined(CONFIG_MODEM_INFO)
+	/* Cell ID, SMNC, SMCC, and LAC/TAC */
+	static const uint16_t rids[] = {8, 9, 10, 12};
+
+	lwm2m_set_u8(&LWM2M_OBJ(4, 0, 0), BEARER_LTE_FDD);
+	ARRAY_FOR_EACH(rids, i) {
+		int ret = lwm2m_delete_res_inst(&LWM2M_OBJ(4, 0, rids[i], 0));
+
+		if (ret < 0) {
+			LOG_ERR("Cannot remove 4/0/%u (%d)", rids[i], ret);
+		}
+	}
+#endif
+}
+
 int lwm2m_client_init(uint32_t boots)
 {
 	boots_without_delivery = boots;
 	k_mutex_init(&client_ctx.lock);
+	connmon_init();
 
 	lwm2m_set_string(&LWM2M_OBJ(0, 0, 0), CONFIG_LWM2M_APP_SERVER);
 	/* Security mode 2 (certificate) with DTLS, else 3 (NoSec) */

@@ -41,14 +41,13 @@ LwM2M Objects
        Factory reset (``3/0/5``) deletes the stored object 42769 values
        and then resets the device.
    * - ``4/0``
-     - Connectivity monitoring (Thingy:91 only), filled by the NCS
-       ``lwm2m_client_utils`` library and ``modem_info``: network bearer
-       (``4/0/0``), Reference Signal Received Power (RSRP, ``4/0/2``),
-       Reference Signal Received Quality (RSRQ, ``4/0/3``), IP address
-       (``4/0/4/0``), Access Point Name (APN, ``4/0/7/0``), cell ID
-       (``4/0/8``), Serving Mobile Network Code (SMNC, ``4/0/9``), Serving
-       Mobile Country Code (SMCC, ``4/0/10``), Signal-to-Noise Ratio (SNR,
-       ``4/0/11``) and Tracking Area Code (TAC, ``4/0/12``).
+     - Connectivity monitoring (Thingy:91 only), filled by the application
+       from ``modem_info``: network bearer (``4/0/0``), Reference Signal
+       Received Power (RSRP, ``4/0/2``), Reference Signal Received Quality
+       (RSRQ, ``4/0/3``) and Signal-to-Noise Ratio (SNR, ``4/0/11``). The firmware removes the
+       cell ID (``4/0/8``), network code (``4/0/9``), country code
+       (``4/0/10``) and area code (``4/0/12``), because they show the
+       position of the device. The server cannot read them.
    * - ``5/0``
      - Firmware update over HTTPS Pull (Thingy:91 only, ``src/fota.c``).
        The server writes the package URI to ``5/0/1``, the device downloads
@@ -104,16 +103,15 @@ these resources with the LwM2M Send operation:
    * - ``3/0/7/0``
      - Thingy:91
      - Battery voltage, mV.
-   * - ``4/0/2``, ``4/0/3``, ``4/0/8``, ``4/0/11``
+   * - ``4/0/2``, ``4/0/3``, ``4/0/11``
      - Thingy:91
-     - Radio signal strength (RSRP, dBm), link quality (RSRQ, dB), cell ID
-       and signal-to-noise ratio (SNR, dB).
+     - Radio signal strength (RSRP, dBm), link quality (RSRQ, dB) and
+       signal-to-noise ratio (SNR, dB).
 
 After each full registration, the device sends ``42769/0/0``, ``42769/0/1``
-and ``42769/0/2``; on the Thingy:91, the same Send carries ``4/0/0``,
-``4/0/4/0``, ``4/0/7/0``, ``4/0/9``, ``4/0/10`` and ``4/0/12``. After each
-write to object 42769, the device sends ``42769/0/0``, ``42769/0/1`` and
-``42769/0/2``. The firmware reads ``4/0/3`` and ``4/0/11`` from the modem
+and ``42769/0/2``; on the Thingy:91, the same Send carries ``4/0/0``.
+After each write to object 42769, the device sends ``42769/0/0``, ``42769/0/1`` and
+``42769/0/2``. The firmware reads ``4/0/2``, ``4/0/3`` and ``4/0/11`` from the modem
 registers after registration and after each acknowledged Send, while the
 radio is already active, so it causes no extra radio wake-ups.
 
