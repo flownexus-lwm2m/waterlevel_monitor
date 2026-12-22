@@ -41,14 +41,13 @@ LwM2M Objects
        Factory reset (``3/0/5``) deletes the stored object 42769 values
        and then resets the device.
    * - ``4/0``
-     - Connectivity monitoring (Thingy:91 only), filled by the NCS
-       ``lwm2m_client_utils`` library and ``modem_info``: network bearer
-       (``4/0/0``), Reference Signal Received Power (RSRP, ``4/0/2``),
-       Reference Signal Received Quality (RSRQ, ``4/0/3``), IP address
-       (``4/0/4/0``), Access Point Name (APN, ``4/0/7/0``), cell ID
-       (``4/0/8``), Serving Mobile Network Code (SMNC, ``4/0/9``), Serving
-       Mobile Country Code (SMCC, ``4/0/10``), Signal-to-Noise Ratio (SNR,
-       ``4/0/11``) and Tracking Area Code (TAC, ``4/0/12``).
+     - Connectivity monitoring (Thingy:91 only), filled by the application
+       from ``modem_info``: network bearer (``4/0/0``), Reference Signal
+       Received Power (RSRP, ``4/0/2``), Reference Signal Received Quality
+       (RSRQ, ``4/0/3``) and Signal-to-Noise Ratio (SNR, ``4/0/11``). The firmware removes the
+       cell ID (``4/0/8``), network code (``4/0/9``), country code
+       (``4/0/10``) and area code (``4/0/12``), because they show the
+       position of the device. The server cannot read them.
    * - ``5/0``
      - Firmware update over HTTPS Pull (Thingy:91 only, ``src/fota.c``).
        The server writes the package URI to ``5/0/1``, the device downloads
@@ -104,16 +103,15 @@ these resources with the LwM2M Send operation:
    * - ``3/0/7/0``
      - Thingy:91
      - Battery voltage, mV.
-   * - ``4/0/2``, ``4/0/3``, ``4/0/8``, ``4/0/11``
+   * - ``4/0/2``, ``4/0/3``, ``4/0/11``
      - Thingy:91
-     - Radio signal strength (RSRP, dBm), link quality (RSRQ, dB), cell ID
-       and signal-to-noise ratio (SNR, dB).
+     - Radio signal strength (RSRP, dBm), link quality (RSRQ, dB) and
+       signal-to-noise ratio (SNR, dB).
 
 After each full registration, the device sends ``42769/0/0``, ``42769/0/1``
-and ``42769/0/2``; on the Thingy:91, the same Send carries ``4/0/0``,
-``4/0/4/0``, ``4/0/7/0``, ``4/0/9``, ``4/0/10`` and ``4/0/12``. After each
-write to object 42769, the device sends ``42769/0/0``, ``42769/0/1`` and
-``42769/0/2``. The firmware reads ``4/0/3`` and ``4/0/11`` from the modem
+and ``42769/0/2``; on the Thingy:91, the same Send carries ``4/0/0``.
+After each write to object 42769, the device sends ``42769/0/0``, ``42769/0/1`` and
+``42769/0/2``. The firmware reads ``4/0/2``, ``4/0/3`` and ``4/0/11`` from the modem
 registers after registration and after each acknowledged Send, while the
 radio is already active, so it causes no extra radio wake-ups.
 
@@ -152,8 +150,9 @@ variables:
      - Registration client callback
      - Registration state.
    * - ``cmd_chan``
-     - Shell
-     - ``waterlevel send`` request.
+     - Shell, Send callback
+     - Shell requests (``send``, ``start``, ``stop``), first acknowledged Send,
+       remaining cached samples.
 
 A shorter interval in object 42769 takes effect immediately. A longer
 interval takes effect after the next sample or report.
@@ -252,9 +251,14 @@ so the server stores them with their sampling time:
 - The cache rejects samples before the first time sync (timestamp before
   November 2023). These values are only in the next Send, without timestamp.
 
-The cache is in RAM, so a reset loses it. The engine removes samples from the
-cache when it encodes a message, so a Send without acknowledgement also loses
-its samples.
+- If a Send fails, the device puts its samples back into the cache and sends
+  them again after the next registration. If only the acknowledgement was
+  lost, the server receives these samples twice, with the same timestamps.
+
+On the Thingy:91, a message without acknowledgement times out after 155 s to
+233 s (``CONFIG_COAP_INIT_ACK_TIMEOUT_MS=5000``, 4 retransmissions). This
+gives the modem time to connect in weak coverage. The cache is in RAM, so a
+reset loses it.
 
 - **Firmware update rollback:** MCUboot boots a new image in test mode.
   The device confirms the image only after the first acknowledged Send
@@ -338,7 +342,8 @@ Kconfig Options
      - Endpoint name for autostart and ``waterlevel start``.
    * - ``CONFIG_LWM2M_APP_SERVER``
      - ``coap://127.0.0.1:5683``
-     - Server URI in ``0/0/0``. The security mode is NoSec.
+     - Server URI in ``0/0/0``. The security mode is NoSec, or certificate
+       with ``CONFIG_LWM2M_DTLS_SUPPORT`` (Thingy:91).
    * - ``CONFIG_LWM2M_APP_AUTOSTART``
      - ``y``
      - Start the registration at boot.
@@ -349,10 +354,10 @@ Kconfig Options
    * - ``CONFIG_LWM2M_APP_FIRMWARE_VERSION``
      - ``v`` and root ``VERSION`` file
      - Value of ``3/0/3``.
-   * - ``CONFIG_WATERLEVEL_FOTA_SEC_TAG``
+   * - ``CONFIG_WATERLEVEL_SEC_TAG``
      - ``42769``
-     - Base modem security tag for embedded HTTPS root CAs (this tag and
-       ``+1`` hold ISRG Root X1 and X2).
+     - Modem security tag of the device credentials for LwM2M DTLS and HTTPS
+       FOTA, see :ref:`firmware-credentials`.
    * - ``CONFIG_WATERLEVEL_SAMPLING_INTERVAL``
      - ``60``
      - Default of ``42769/0/0`` in seconds, range 1 to 86400.
@@ -423,6 +428,9 @@ also enabled. The commands ``auto``, ``set-pressure``, ``set-depth`` and
    * - ``waterlevel start [endpoint [server-uri]]``
      - Start the registration. Without arguments, the client uses
        ``CONFIG_LWM2M_APP_ID`` and the current ``0/0/0``.
+   * - ``waterlevel stop``
+     - Stop the client and the network, without retries, until
+       ``waterlevel start`` or a restart.
    * - ``waterlevel auto <on|off>``
      - Start or stop the automatic simulation profile.
    * - ``waterlevel set-pressure <0|1> <kPa>``
@@ -439,6 +447,9 @@ also enabled. The commands ``auto``, ``set-pressure``, ``set-depth`` and
    * - ``waterlevel send``
      - Send the report resources now. Fails if the client is not
        registered.
+   * - ``waterlevel cred <clear|append|store>``
+     - Upload a certificate to the modem (Thingy:91 only).
+       ``scripts/provision_nrf9160.py`` uses this command.
 
 Example: set a fixed depth and a sampling interval of 2 s.
 
@@ -457,11 +468,19 @@ Thingy:91
 
 - **Network:** LTE-M only, sockets offloaded to the nRF9160 modem. Tested with
   modem firmware 1.3.6 and a 1NCE SIM card.
-- **Server:** ``coap://dashboard.flownexus.org:5683``, endpoint
+- **Server:** ``coaps://dashboard.flownexus.org:5684``, endpoint
   ``urn:imei:<IMEI>`` (``CONFIG_LWM2M_APP_ID_FROM_IMEI``). If the
-  modem cannot read the IMEI, the endpoint is ``waterlevel-thingy91``.
+  modem cannot read the IMEI, the endpoint is ``waterlevel-thingy91``, which
+  the server rejects because it does not match the device certificate.
+- **Transport security:** Datagram Transport Layer Security (DTLS) 1.2 with
+  X.509 certificates and Connection ID (CID), offloaded to the modem. This
+  needs modem firmware 1.3.5 or later. The
+  client does not start with a ``coap://`` server URI or an IP address,
+  because the LwM2M engine verifies the server certificate only for a DNS
+  host name.
 - **Logs and shell:** UART0 at 115200 baud, on the first USB serial port of
-  the Thingy:91 (for example ``/dev/ttyACM0``).
+  the Thingy:91 (``/dev/serial/by-id/usb-Nordic_Semiconductor_Thingy*-if01``).
+  The ``/dev/ttyACM*`` numbers change when a J-Link probe is connected.
 - **Modem shell:** ``at <command>`` sends an AT command to the modem, for
   example ``at AT+CEREG?``. ``at events_enable`` prints the modem
   notifications.
@@ -470,7 +489,10 @@ Thingy:91
   Release Assistance Indication (AS-RAI via ``CONFIG_LWM2M_CLIENT_UTILS_RAI``),
   LwM2M Queue Mode (``UQ``, online for 10 s after the last message), and a
   registration lifetime of 3600 s. In Queue Mode, the client sends a
-  registration update before the first message after a sleep period.
+  registration update before the first message after a sleep period. The DTLS
+  socket stays open during sleep
+  (``CONFIG_LWM2M_RD_CLIENT_STOP_POLLING_AT_IDLE``), so the CID session
+  continues without a new handshake.
   ``CONFIG_PM_DEVICE_RUNTIME`` suspends ``i2c2`` between transfers.
   ``network.c`` disables the ADP5360 3.3 V ``BUCKBOOST`` regulator on
   ``LTE_LC_EVT_MODEM_SLEEP_ENTER`` and on ``network_disconnect()``, and enables
@@ -482,7 +504,10 @@ Thingy:91
 
   .. code-block:: console
 
-     host:~/workspace$ west build -p -b thingy91/nrf9160/ns -d build-thingy91-lp waterlevel_monitor/firmware -- -Dfirmware_EXTRA_CONF_FILE=overlay-lowpower.conf
+     host:~/workspace/waterlevel_monitor$ make build-thingy91 THINGY91_BUILD=build/thingy91-lp THINGY91_ARGS=-Dfirmware_EXTRA_CONF_FILE=overlay-lowpower.conf
+
+  The field build has no shell, so provision the device credentials with the
+  normal build first. They stay in the modem when you flash the field build.
 
 - **Board controller (nRF52840):** The factory connectivity bridge keeps the
   nRF52840 awake for Bluetooth Low Energy (BLE) and adds about 55 µA in sleep.
@@ -506,44 +531,102 @@ Thingy:91
 - **FOTA:** ``src/fota.c`` implements LwM2M object ``5/0`` over HTTPS Pull
   using NCS ``fota_download`` and ``dfu_target_mcuboot`` (1536 B range
   requests, 5 socket retries, auto-schedule disabled until ``5/0/2``). Failed
-  Object 5 state Sends retry up to 5 times every 5 s. At
-  boot, before the LTE link starts, the firmware provisions the embedded
-  Let's Encrypt root CAs (``certs/isrg_root_x1.pem`` and
-  ``certs/isrg_root_x2.pem``) into modem security tags
-  ``CONFIG_WATERLEVEL_FOTA_SEC_TAG`` and ``+1`` if missing or changed. Upload
-  ``build-thingy91/firmware/zephyr/zephyr.signed.bin`` to flownexus.
+  Object 5 state Sends retry up to 5 times every 5 s. The download uses the
+  device credentials, so the firmware host must have a certificate from the
+  deployment PKI (``flownexus_fw_require_mtls: true``). With a Let's Encrypt
+  certificate on the firmware host, the download fails. Upload
+  ``build/thingy91/firmware/zephyr/zephyr.signed.bin`` to flownexus.
 
 The NCS connectivity monitoring code also tries to write the modem firmware
 version to ``3/0/3``. The application keeps its own version there, so the
 log shows ``res instance data pointer is read-only [3/0/3/0]`` once after
 the LTE attach.
 
-Build the firmware:
+MCUboot verifies the application with an ECDSA P-256 key
+(``firmware/sysbuild.conf``). Create the private key once, outside the
+repository, and keep a backup: without this key, devices in the field accept
+no further update.
 
 .. code-block:: console
 
-   host:~/workspace$ west build -p -b thingy91/nrf9160/ns -d build-thingy91 waterlevel_monitor/firmware
+   host:~/workspace/waterlevel_monitor$ uv run ../flownexus/devtools/pki.py init-mcuboot-key --out ~/flownexus-pki/mcuboot/waterlevel-ecdsa-p256.pem
+
+Build and sign the firmware. ``WL_MCUBOOT_KEY`` selects a different key file.
+
+.. code-block:: console
+
+   host:~/workspace/waterlevel_monitor$ make build-thingy91
+
+.. warning::
+
+   A plain ``west build`` signs with the public MCUboot development key. Do
+   not use such a build in the field, because anybody can sign an update for
+   it.
 
 The build contains MCUboot (``mcuboot/zephyr/zephyr.hex``) and the signed
 application with TF-M (``firmware/zephyr/zephyr.signed.hex``). Flash them
 with J-Link through an external 1.8 V SWD probe, for example the debug output
 of a Nordic development kit, connected to the SWD connector of the Thingy:91.
-Set switch SW2 of the Thingy:91 to nRF91.
+Set switch SW2 of the Thingy:91 to nRF91. If the probe is a development kit,
+make sure that it connects to the Thingy:91 and not to its own chip: the word
+at ``0x00FF0140`` (``FICR.SIPINFO``) reads ``0x00009160`` on the Thingy:91.
 
-For the first flash, flash both MCUboot and the signed application:
+For the first flash, flash both MCUboot and the signed application. Do this
+also once on devices with firmware up to v1.2.0: their MCUboot contains the
+RSA development key and rejects images with an ECDSA signature, so they cannot
+update over FOTA.
 
 .. code-block:: console
 
-   host:~/workspace$ west flash -d build-thingy91 -r jlink
+   host:~/workspace/waterlevel_monitor$ west flash -d build/thingy91 -r jlink -- --speed=1000
 
 For later updates, flash only the signed application:
 
 .. code-block:: console
 
-   host:~/workspace$ west flash -d build-thingy91 -r jlink --domain firmware -- --speed=1000
+   host:~/workspace/waterlevel_monitor$ west flash -d build/thingy91 -r jlink --domain firmware -- --speed=1000
+
+.. _firmware-credentials:
+
+Device Credentials
+..................
+
+The modem security tag ``CONFIG_WATERLEVEL_SEC_TAG`` holds one credential set
+for LwM2M DTLS and HTTPS FOTA:
+
+- **Device key:** Generated in the modem (``AT%KEYGEN``). It cannot be read.
+- **Device certificate chain:** Device certificate with the common name
+  ``urn:imei:<IMEI>`` and the Intermediate CA of the deployment.
+- **Root CA:** Trust anchor for Leshan and the firmware host.
+
+``scripts/provision_nrf9160.py`` provisions a device over the USB shell. It
+needs the CA directory of the flownexus deployment, a flownexus checkout next
+to this repository (or ``--flownexus-dir``) and the build with shell:
+
+.. code-block:: console
+
+   host:~/workspace/waterlevel_monitor$ uv run scripts/provision_nrf9160.py --port /dev/serial/by-id/usb-Nordic_Semiconductor_Thingy*-if01 --ca-dir ~/flownexus-pki/ca
+
+The script does these steps:
+
+#. Check the modem firmware (1.3.5 or later) and read the IMEI. If the tag
+   already holds a device key, the script stops, unless ``--force`` is set.
+#. Stop the LwM2M client, set the modem offline and delete the old
+   credentials.
+#. Generate the key and sign the certificate signing request (CSR) with
+   ``flownexus/devtools/pki.py``.
+#. Write the certificate chain and the Root CA, then restart the device.
+
+The script also writes the certificates to ``devices/`` next to the CA
+directory. If it fails after step 2, run it again with ``--force``. For the PKI
+and its files, see `Device Security
+<https://docs.flownexus.org/security/device_security.html>`_.
 
 Power Consumption
 .................
+
+The figures are from a plaintext CoAP build. They do not include the DTLS
+overhead.
 
 Current consumption was measured on the battery input at 3.7 V with a Nordic
 Power Profiler Kit II (PPK2) in source meter mode, with the SWD probe and USB

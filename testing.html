@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=ae12eeca"></script>
+    <script src="_static/documentation_options.js?v=52c8db26"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>document.addEventListener("DOMContentLoaded", () => {
@@ -69,7 +69,7 @@
     <link rel="prev" title="Firmware" href="firmware.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v1.2.0" />
+  <meta name="docsearch:version" content="v1.3.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -423,6 +423,9 @@ build-only tests. <code class="docutils literal notranslate"><span class="pre">f
 the driver in both full-scale modes. <code class="docutils literal notranslate"><span class="pre">firmware/tests/persistence</span></code> tests
 object 42769 validation, NVS persistence, corrupt-record handling, factory
 reset and the recovery boot counter.</p></li>
+<li><p><strong>Provisioning script:</strong> <code class="docutils literal notranslate"><span class="pre">scripts/tests</span></code> tests
+<code class="docutils literal notranslate"><span class="pre">scripts/provision_nrf9160.py</span></code> against an emulated device shell
+(<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test-scripts</span></code>). The modem commands themselves need a Thingy:91.</p></li>
 <li><p><strong>Level 2:</strong> Planned. The tests use the harness in
 <code class="docutils literal notranslate"><span class="pre">flownexus/devtools/zephyr/e2e</span></code>, which starts an isolated stack
 (database, Valkey, Leshan) for each run.</p></li>

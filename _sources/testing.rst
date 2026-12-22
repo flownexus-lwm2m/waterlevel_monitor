@@ -54,6 +54,9 @@ Status
   the driver in both full-scale modes. ``firmware/tests/persistence`` tests
   object 42769 validation, NVS persistence, corrupt-record handling, factory
   reset and the recovery boot counter.
+- **Provisioning script:** ``scripts/tests`` tests
+  ``scripts/provision_nrf9160.py`` against an emulated device shell
+  (``make test-scripts``). The modem commands themselves need a Thingy:91.
 - **Level 2:** Planned. The tests use the harness in
   ``flownexus/devtools/zephyr/e2e``, which starts an isolated stack
   (database, Valkey, Leshan) for each run.
