@@ -122,8 +122,14 @@ Pages
   values, history, tank settings form, and device configuration
   (``42769/0``). A tile selects the value that the history shows. The battery
   tile also shows the battery voltage (``3/0/7/0``) when the device reports it.
-  If the water pressure is below the air pressure, a warning callout above the
-  tiles explains that the depth is clamped to 0 m above the sensor.
+  If the water pressure is more than 300 Pa (approximately 3 cm of water) below
+  the air pressure, a warning callout above the tiles explains that the depth
+  is clamped to 0 m above the sensor. Smaller differences are in the sensor
+  tolerance and show no warning.
+
+The sidebar shows the version of the installed app package above the flownexus
+version. The build reads it from the root ``VERSION`` file, which also sets the
+firmware version. The firmware on a device can have a different version.
 
 The history shows one value at a time: fill level (default), water
 temperature, air temperature, water pressure, air pressure or battery level,
@@ -147,9 +153,12 @@ the range. The tank cards show the fill level of the last 24 hours as a small
 chart of the same type.
 
 The device configuration form shows each writable resource of object 42769
-with its last reported value. A write goes to the flownexus operation queue,
-and the device gets it when it is online. When both water and air pressure are
-reported, **Zero offset** calculates the pressure offset
+with its last reported value. The form shows the sampling and report interval
+in minutes and accepts 1 to 1440 whole minutes. The app converts them to
+seconds, the unit of the LwM2M resources. A report interval below 10 minutes
+shows a warning that the battery life is shorter. A write goes to the flownexus
+operation queue, and the device gets it when it is online. When both water and
+air pressure are reported, **Zero offset** calculates the pressure offset
 (``current_offset + (p_air − p_water) × 1000`` Pa) and, after confirmation,
 queues a write to ``42769/0/2``. This compensates the static tolerance between
 the two pressure sensors; altitude and weather changes cancel out automatically

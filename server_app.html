@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=e934593b"></script>
+    <script src="_static/documentation_options.js?v=fe40d95d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>document.addEventListener("DOMContentLoaded", () => {
@@ -69,7 +69,7 @@
     <link rel="prev" title="Hardware" href="hardware.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v1.3.1" />
+  <meta name="docsearch:version" content="v1.3.2" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -485,9 +485,14 @@ creates a tank for one of them.</p></li>
 values, history, tank settings form, and device configuration
 (<code class="docutils literal notranslate"><span class="pre">42769/0</span></code>). A tile selects the value that the history shows. The battery
 tile also shows the battery voltage (<code class="docutils literal notranslate"><span class="pre">3/0/7/0</span></code>) when the device reports it.
-If the water pressure is below the air pressure, a warning callout above the
-tiles explains that the depth is clamped to 0 m above the sensor.</p></li>
+If the water pressure is more than 300 Pa (approximately 3 cm of water) below
+the air pressure, a warning callout above the tiles explains that the depth
+is clamped to 0 m above the sensor. Smaller differences are in the sensor
+tolerance and show no warning.</p></li>
 </ul>
+<p>The sidebar shows the version of the installed app package above the flownexus
+version. The build reads it from the root <code class="docutils literal notranslate"><span class="pre">VERSION</span></code> file, which also sets the
+firmware version. The firmware on a device can have a different version.</p>
 <p>The history shows one value at a time: fill level (default), water
 temperature, air temperature, water pressure, air pressure or battery level,
 plus air humidity (<code class="docutils literal notranslate"><span class="pre">3304/0/5700</span></code>) and signal strength (<code class="docutils literal notranslate"><span class="pre">4/0/2</span></code>) when the
@@ -508,9 +513,12 @@ shows a custom range three times as wide. <strong>Latest</strong> is the newest 
 the range. The tank cards show the fill level of the last 24 hours as a small
 chart of the same type.</p>
 <p>The device configuration form shows each writable resource of object 42769
-with its last reported value. A write goes to the flownexus operation queue,
-and the device gets it when it is online. When both water and air pressure are
-reported, <strong>Zero offset</strong> calculates the pressure offset
+with its last reported value. The form shows the sampling and report interval
+in minutes and accepts 1 to 1440 whole minutes. The app converts them to
+seconds, the unit of the LwM2M resources. A report interval below 10 minutes
+shows a warning that the battery life is shorter. A write goes to the flownexus
+operation queue, and the device gets it when it is online. When both water and
+air pressure are reported, <strong>Zero offset</strong> calculates the pressure offset
 (<code class="docutils literal notranslate"><span class="pre">current_offset</span> <span class="pre">+</span> <span class="pre">(p_air</span> <span class="pre">−</span> <span class="pre">p_water)</span> <span class="pre">×</span> <span class="pre">1000</span></code> Pa) and, after confirmation,
 queues a write to <code class="docutils literal notranslate"><span class="pre">42769/0/2</span></code>. This compensates the static tolerance between
 the two pressure sensors; altitude and weather changes cancel out automatically
