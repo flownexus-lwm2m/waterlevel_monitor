@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waterlevel-monitor\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 20:22+0000\n"
+"POT-Creation-Date: 2026-12-23 12:57+0000\n"
 "PO-Revision-Date: 2026-12-17 00:00+0000\n"
 "Last-Translator: flownexus contributors\n"
 "Language-Team: German\n"
@@ -20,7 +20,7 @@ msgstr "Waterlevel Monitor"
 
 #: apps.py:29
 msgid "Tank fill level"
-msgstr "Tankfüllstand"
+msgstr "Zisternenfüllstand"
 
 #: forms.py:16
 #, python-format
@@ -45,7 +45,7 @@ msgid "No device"
 msgstr "Kein Gerät"
 
 #: history.py:61 templates/waterlevel_monitor/partials/tank_stats.html:2
-#: tests/test_views.py:631
+#: tests/test_views.py:672
 msgid "Fill level"
 msgstr "Füllstand"
 
@@ -56,20 +56,20 @@ msgstr "Wassertemperatur"
 
 #: history.py:64 templates/waterlevel_monitor/index.html:33
 #: templates/waterlevel_monitor/partials/tank_stats.html:6
-#: tests/test_views.py:632
+#: tests/test_views.py:673
 msgid "Air temperature"
 msgstr "Lufttemperatur"
 
-#: history.py:66 tests/test_views.py:633
+#: history.py:66 tests/test_views.py:674
 msgid "Air humidity"
 msgstr "Luftfeuchtigkeit"
 
-#: history.py:68 templates/waterlevel_monitor/detail.html:147
-#: tests/test_views.py:634
+#: history.py:68 templates/waterlevel_monitor/detail.html:148
+#: tests/test_views.py:675
 msgid "Water pressure"
 msgstr "Wasserdruck"
 
-#: history.py:69 templates/waterlevel_monitor/detail.html:148
+#: history.py:69 templates/waterlevel_monitor/detail.html:149
 msgid "Air pressure"
 msgstr "Luftdruck"
 
@@ -78,11 +78,11 @@ msgstr "Luftdruck"
 msgid "Battery"
 msgstr "Batterie"
 
-#: history.py:71 tests/test_views.py:635
+#: history.py:71 tests/test_views.py:676
 msgid "Signal strength"
 msgstr "Signalstärke"
 
-#: history.py:165
+#: history.py:163
 #, python-format
 msgid "%(name)s from %(low)s to %(high)s, latest %(latest)s"
 msgstr "%(name)s von %(low)s bis %(high)s, aktuell %(latest)s"
@@ -93,15 +93,15 @@ msgstr "Höhe (m)"
 
 #: models.py:36
 msgid "Water depth at which the tank is full."
-msgstr "Wassertiefe, bei der der Tank voll ist."
+msgstr "Wassertiefe, bei der die Zisterne voll ist."
 
 #: models.py:39
 msgid "Capacity (l)"
-msgstr "Volumen (l)"
+msgstr "Fassungsvermögen (l)"
 
 #: models.py:42
 msgid "Volume of the full tank; the app assumes vertical walls."
-msgstr "Volumen des vollen Tanks; die App nimmt senkrechte Wände an."
+msgstr "Volumen der vollen Zisterne. Die App nimmt senkrechte Wände an."
 
 #: models.py:45
 msgid "Sensor height (m)"
@@ -109,37 +109,39 @@ msgstr "Sensorhöhe (m)"
 
 #: models.py:48
 msgid "Height of the submerged sensor above the tank bottom."
-msgstr "Höhe des eingetauchten Sensors über dem Tankboden."
+msgstr "Höhe des eingetauchten Sensors über dem Zisternenboden."
 
 #: models.py:51
 msgid "Low level (%)"
-msgstr "Niedriger Füllstand (%)"
+msgstr "Warnschwelle (%)"
 
 #: models.py:54
 msgid "The tank drawing marks this level and turns red below it."
-msgstr "Die Tankgrafik markiert diesen Füllstand und wird darunter rot."
+msgstr ""
+"Die Zisternengrafik markiert diese Schwelle. Liegt der Füllstand darunter, "
+"wird die Grafik rot."
 
 #: models.py:60
 msgid "tank"
-msgstr "Tank"
+msgstr "Zisterne"
 
 #: models.py:74
 msgid "The sensor height must be below the tank height."
-msgstr "Die Sensorhöhe muss unter der Tankhöhe liegen."
+msgstr "Die Sensorhöhe muss unter der Zisternenhöhe liegen."
 
 #: templates/waterlevel_monitor/base.html:10
 #: templates/waterlevel_monitor/detail.html:5
 #: templates/waterlevel_monitor/index.html:4
 #: templates/waterlevel_monitor/index.html:5
 msgid "Tanks"
-msgstr "Tanks"
+msgstr "Zisternen"
 
 #: templates/waterlevel_monitor/base.html:16
 #: templates/waterlevel_monitor/detail.html:15
 #: templates/waterlevel_monitor/manage.html:4
 #: templates/waterlevel_monitor/manage.html:5
 msgid "Manage tanks"
-msgstr "Tanks verwalten"
+msgstr "Zisternen verwalten"
 
 #: templates/waterlevel_monitor/base.html:22
 msgid "All sites (read-only)."
@@ -151,7 +153,7 @@ msgstr "Wähle einen Standort, um etwas zu ändern."
 
 #: templates/waterlevel_monitor/detail.html:5
 msgid "Breadcrumbs"
-msgstr "Brotkrumen"
+msgstr "Navigationspfad"
 
 #: templates/waterlevel_monitor/detail.html:7
 msgid "Open the device in the Fleet UI"
@@ -172,11 +174,12 @@ msgstr "Kein Gerät zugewiesen"
 
 #: templates/waterlevel_monitor/detail.html:14
 msgid "Assign the device that measures this tank in Manage tanks."
-msgstr "Weise das Gerät, das diesen Tank misst, unter Tanks verwalten zu."
+msgstr ""
+"Öffne „Zisternen verwalten“ und weise das Gerät zu, das diese Zisterne misst."
 
 #: templates/waterlevel_monitor/detail.html:23
 msgid "Water pressure is below air pressure"
-msgstr "Wasserdruck liegt unter dem Luftdruck"
+msgstr "Wasserdruck ist niedriger als Luftdruck"
 
 #: templates/waterlevel_monitor/detail.html:24
 #, python-format
@@ -185,13 +188,13 @@ msgid ""
 "to 0 m above the sensor. If the sensor is in air, zero the pressure offset "
 "below."
 msgstr ""
-"Wasser misst %(water)s kPa, Luft misst %(air)s kPa. Der Füllstand wird auf 0 "
-"m über dem Sensor begrenzt. Falls der Sensor in der Luft hängt, nulle unten "
-"den Druck-Offset."
+"Der Wassersensor misst %(water)s kPa, der Luftsensor misst %(air)s kPa. Die "
+"App setzt den Wasserstand über dem Wassersensor deshalb auf 0 m. Wenn der "
+"Wassersensor in der Luft hängt, führe unten den Nullabgleich durch."
 
 #: templates/waterlevel_monitor/detail.html:28
 msgid "Zero offset…"
-msgstr "Offset nullen…"
+msgstr "Nullabgleich…"
 
 #: templates/waterlevel_monitor/detail.html:33
 msgid "Current values"
@@ -204,7 +207,7 @@ msgstr "Verlauf von %(value)s anzeigen"
 
 #: templates/waterlevel_monitor/detail.html:39
 msgid "Not reported by the device; the app uses 101.325 kPa"
-msgstr "Vom Gerät nicht gemeldet; die App nutzt 101,325 kPa"
+msgstr "Vom Gerät nicht gemeldet. Die App verwendet 101,325 kPa."
 
 #: templates/waterlevel_monitor/detail.html:40
 #: templates/waterlevel_monitor/index.html:34
@@ -242,18 +245,18 @@ msgstr "Herauszoomen"
 
 #: templates/waterlevel_monitor/detail.html:81
 msgid "Tank settings"
-msgstr "Tankeinstellungen"
+msgstr "Zisterneneinstellungen"
 
 #: templates/waterlevel_monitor/detail.html:83
 msgid ""
 "The server calculates the level from the two pressures with these values. "
 "Changes apply to all stored values."
 msgstr ""
-"Der Server berechnet den Füllstand aus den beiden Drücken mit diesen Werten. "
-"Änderungen gelten auch für alle gespeicherten Werte."
+"Der Server berechnet den Füllstand aus Wasserdruck, Luftdruck und diesen "
+"Einstellungen. Änderungen gelten auch für alle gespeicherten Werte."
 
 #: templates/waterlevel_monitor/detail.html:96
-#: templates/waterlevel_monitor/detail.html:129
+#: templates/waterlevel_monitor/detail.html:130
 msgid "You need the Operator role in this site."
 msgstr "Du brauchst die Rolle Operator an diesem Standort."
 
@@ -270,8 +273,8 @@ msgid ""
 "Writes go to the device over LwM2M. A device that is offline gets them at "
 "its next registration."
 msgstr ""
-"Schreibvorgänge gehen über LwM2M an das Gerät. Ein Gerät, das offline ist, "
-"bekommt sie bei der nächsten Registrierung."
+"Der Server sendet Änderungen über LwM2M an das Gerät. Wenn das Gerät offline "
+"ist, erhält es die Änderungen bei der nächsten Registrierung."
 
 #: templates/waterlevel_monitor/detail.html:108
 msgid ""
@@ -293,49 +296,50 @@ msgstr "Gemeldet"
 msgid "Not reported by the device"
 msgstr "Vom Gerät nicht gemeldet"
 
-#: templates/waterlevel_monitor/detail.html:126 tests/test_views.py:636
+#: templates/waterlevel_monitor/detail.html:127 tests/test_views.py:677
 msgid "Zero pressure offset"
-msgstr "Druck-Offset nullen"
+msgstr "Nullabgleich"
 
-#: templates/waterlevel_monitor/detail.html:127
+#: templates/waterlevel_monitor/detail.html:128
 msgid ""
 "Compensates the static offset between water and air sensor. Altitude and "
 "weather are cancelled automatically by the air sensor."
 msgstr ""
-"Gleicht die statische Abweichung zwischen Wasser- und Luftsensor aus. "
-"Meereshöhe und Wetter kompensiert der Luftsensor automatisch."
+"Der Nullabgleich gleicht die statische Abweichung zwischen Wassersensor und "
+"Luftsensor aus. Den Einfluss von Meereshöhe und Wetter kompensiert der "
+"Luftsensor automatisch."
 
-#: templates/waterlevel_monitor/detail.html:129
+#: templates/waterlevel_monitor/detail.html:130
 #, python-format
 msgid "Zero offset (%(offset)s Pa)…"
-msgstr "Offset nullen (%(offset)s Pa)…"
-
-#: templates/waterlevel_monitor/detail.html:142
-msgid "Zero pressure offset?"
-msgstr "Druck-Offset nullen?"
+msgstr "Nullabgleich (%(offset)s Pa)…"
 
 #: templates/waterlevel_monitor/detail.html:143
+msgid "Zero pressure offset?"
+msgstr "Nullabgleich durchführen?"
+
+#: templates/waterlevel_monitor/detail.html:144
 msgid "Close"
 msgstr "Schließen"
 
-#: templates/waterlevel_monitor/detail.html:149
+#: templates/waterlevel_monitor/detail.html:150
 msgid "Writes"
-msgstr "Schreibt"
+msgstr "Neuer Druck-Offset"
 
-#: templates/waterlevel_monitor/detail.html:153
+#: templates/waterlevel_monitor/detail.html:154
 msgid ""
 "Only continue when the water sensor is out of the water (in air). If the "
 "sensor is submerged, the current water depth will be treated as 0 m."
 msgstr ""
-"Nur fortfahren, wenn der Wassersensor außerhalb des Wassers (an der Luft) "
-"hängt. Ist der Sensor eingetaucht, wird die aktuelle Wassertiefe als 0 m "
-"gesetzt."
+"Fahre nur fort, wenn der Wassersensor außerhalb des Wassers in der Luft "
+"hängt. Wenn der Wassersensor eingetaucht ist, gilt die aktuelle Wassertiefe "
+"danach als 0 m."
 
-#: templates/waterlevel_monitor/detail.html:157
+#: templates/waterlevel_monitor/detail.html:158
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: templates/waterlevel_monitor/detail.html:158
+#: templates/waterlevel_monitor/detail.html:159
 #, python-format
 msgid "Write %(offset)s Pa"
 msgstr "%(offset)s Pa schreiben"
@@ -343,11 +347,11 @@ msgstr "%(offset)s Pa schreiben"
 #: templates/waterlevel_monitor/index.html:11
 #: templates/waterlevel_monitor/manage.html:30
 msgid "No tanks yet"
-msgstr "Noch keine Tanks"
+msgstr "Noch keine Zisternen"
 
 #: templates/waterlevel_monitor/index.html:12
 msgid "Add a tank in Manage tanks."
-msgstr "Füge unter Tanks verwalten einen Tank hinzu."
+msgstr "Öffne „Zisternen verwalten“ und füge eine Zisterne hinzu."
 
 #: templates/waterlevel_monitor/index.html:40
 msgid "Last 24 hours"
@@ -369,21 +373,22 @@ msgstr "Keine Werte in den letzten 24 Stunden"
 
 #: templates/waterlevel_monitor/manage.html:12
 msgid "Unassigned pressure devices"
-msgstr "Nicht zugewiesene Druckgeräte"
+msgstr "Nicht zugewiesene Geräte mit Wasserdruck"
 
 #: templates/waterlevel_monitor/manage.html:13
 msgid ""
 "These devices report the water pressure (3323/0/5700) but no tank uses them."
 msgstr ""
-"Diese Geräte melden den Wasserdruck (3323/0/5700), aber kein Tank nutzt sie."
+"Diese Geräte melden den Wasserdruck (3323/0/5700), sind aber keiner Zisterne "
+"zugewiesen."
 
 #: templates/waterlevel_monitor/manage.html:18
 msgid "Add as tank"
-msgstr "Als Tank hinzufügen"
+msgstr "Als Zisterne hinzufügen"
 
 #: templates/waterlevel_monitor/manage.html:28
 msgid "Tanks and devices"
-msgstr "Tanks und Geräte"
+msgstr "Zisternen und Geräte"
 
 #: templates/waterlevel_monitor/manage.html:42
 msgid "Assign"
@@ -404,29 +409,30 @@ msgid ""
 "the first one, for example after a hardware swap. Deleting a tank keeps the "
 "stored values of its device."
 msgstr ""
-"Ein Gerät gehört zu einem Tank. Weist du es einem anderen Tank zu, verliert "
-"der erste Tank es, zum Beispiel nach einem Hardwaretausch. Wenn du einen "
-"Tank löschst, bleiben die gespeicherten Werte seines Geräts erhalten."
+"Ein Gerät gehört zu einer Zisterne. Wenn du das Gerät einer anderen Zisterne "
+"zuweist, wird es von der ersten entfernt, zum Beispiel nach einem "
+"Hardwaretausch. Wenn du eine Zisterne löschst, bleiben die gespeicherten "
+"Werte ihres Geräts erhalten."
 
 #: templates/waterlevel_monitor/manage.html:63
 #: templates/waterlevel_monitor/manage.html:74
 msgid "Add tank"
-msgstr "Tank hinzufügen"
+msgstr "Zisterne hinzufügen"
 
 #: templates/waterlevel_monitor/manage.html:72
 msgid ""
 "Devices that report the water pressure are listed first. You can add a tank "
 "before its device connects."
 msgstr ""
-"Geräte, die den Wasserdruck melden, stehen oben. Du kannst einen Tank "
-"anlegen, bevor sein Gerät sich verbindet."
+"Geräte, die den Wasserdruck melden, stehen oben. Du kannst eine Zisterne "
+"hinzufügen, bevor sich ihr Gerät verbindet."
 
 #: templates/waterlevel_monitor/manage.html:79
 msgid ""
 "You need the Operator role in the selected site to add, assign or delete "
 "tanks."
 msgstr ""
-"Du brauchst die Rolle Bediener am ausgewählten Standort, um Tanks "
+"Du brauchst die Rolle Operator am ausgewählten Standort, um Zisternen "
 "hinzuzufügen, zuzuweisen oder zu löschen."
 
 #: templates/waterlevel_monitor/partials/history_chart.html:5
@@ -462,90 +468,104 @@ msgstr "Volumen"
 msgid "Water depth"
 msgstr "Wassertiefe"
 
-#: views.py:47
+#: views.py:51
 msgid "6 hours"
 msgstr "6 Stunden"
 
-#: views.py:47
+#: views.py:51
 msgid "6 h"
 msgstr "6 Std."
 
-#: views.py:48
+#: views.py:52
 msgid "24 hours"
 msgstr "24 Stunden"
 
-#: views.py:48
+#: views.py:52
 msgid "24 h"
 msgstr "24 Std."
 
-#: views.py:49
+#: views.py:53
 msgid "7 days"
 msgstr "7 Tage"
 
-#: views.py:49
+#: views.py:53
 msgid "7 d"
 msgstr "7 T."
 
-#: views.py:50
+#: views.py:54
 msgid "30 days"
 msgstr "30 Tage"
 
-#: views.py:50
+#: views.py:54
 msgid "30 d"
 msgstr "30 T."
 
-#: views.py:51
+#: views.py:55
 msgid "1 year"
 msgstr "1 Jahr"
 
-#: views.py:51
+#: views.py:55
 msgid "1 y"
 msgstr "1 J."
 
-#: views.py:103
+#: views.py:60
+msgid "A report interval below 10 minutes shortens the battery life."
+msgstr "Ein Sendeintervall unter 10 Minuten verkürzt die Batterielaufzeit."
+
+#: views.py:108
 msgid "The start must be before the end."
 msgstr "Der Anfang muss vor dem Ende liegen."
 
-#: views.py:149
+#: views.py:154
 #, python-format
 msgid "Fill level in the last 24 hours, from %(low)s to %(high)s"
 msgstr "Füllstand der letzten 24 Stunden, von %(low)s bis %(high)s"
 
-#: views.py:179
+#: views.py:184
 msgid "Custom"
 msgstr "Eigener Zeitraum"
 
-#: views.py:179
+#: views.py:184
 msgid "Custom range"
 msgstr "Eigener Zeitraum"
 
-#: views.py:302
-msgid "Tank settings saved."
-msgstr "Tankeinstellungen gespeichert."
+#: views.py:245
+msgid "Sampling Interval"
+msgstr "Messintervall"
 
-#: views.py:315
+#: views.py:246
+msgid "Report Interval"
+msgstr "Sendeintervall"
+
+#: views.py:247
+msgid "Pressure Zero Offset"
+msgstr "Druck-Offset"
+
+#: views.py:345
+msgid "Tank settings saved."
+msgstr "Zisterneneinstellungen gespeichert."
+
+#: views.py:358
 msgid "Enter a value."
 msgstr "Gib einen Wert ein."
 
+#: views.py:366
 #, python-format
 msgid "Enter whole minutes from 1 to %(max)s."
 msgstr "Gib ganze Minuten von 1 bis %(max)s ein."
 
-msgid "A report interval below 10 minutes shortens the battery life."
-msgstr "Ein Sendeintervall unter 10 Minuten verkürzt die Batterielaufzeit."
-
-#: views.py:328
+#: views.py:380
 #, python-format
 msgid "Write to %(path)s queued. The device applies it when it is online."
 msgstr ""
-"Schreiben auf %(path)s eingereiht. Das Gerät übernimmt den Wert, sobald es "
-"online ist."
+"Schreibauftrag für %(path)s eingereiht. Das Gerät übernimmt den Wert, sobald "
+"es online ist."
 
-#: views.py:344
+#: views.py:398
 msgid "Both water and air pressure are needed to zero the offset."
-msgstr "Zum Nullen des Offsets werden Wasser- und Luftdruck benötigt."
+msgstr "Für den Nullabgleich sind Wasserdruck und Luftdruck erforderlich."
 
-#: views.py:358
+#: views.py:412
 #, python-format
 msgid ""
 "Pressure offset %(offset)s Pa queued for %(path)s. The device applies it "
@@ -554,30 +574,31 @@ msgstr ""
 "Druck-Offset %(offset)s Pa für %(path)s eingereiht. Das Gerät übernimmt den "
 "Wert, sobald es online ist."
 
-#: views.py:408 views.py:456
+#: views.py:462 views.py:510
 #, python-format
 msgid "Tank %(name)s added."
-msgstr "Tank %(name)s hinzugefügt."
+msgstr "Zisterne %(name)s hinzugefügt."
 
-#: views.py:420
+#: views.py:474
 msgid "Select a device of this site."
 msgstr "Wähle ein Gerät dieses Standorts."
 
-#: views.py:425
+#: views.py:479
 #, python-format
 msgid "%(tank)s has no device now."
 msgstr "%(tank)s hat jetzt kein Gerät."
 
-#: views.py:429
+#: views.py:483
 #, python-format
 msgid "%(tank)s uses %(endpoint)s now."
-msgstr "%(tank)s nutzt jetzt %(endpoint)s."
+msgstr "%(tank)s verwendet jetzt %(endpoint)s."
 
-#: views.py:441
+#: views.py:495
 #, python-format
 msgid "Tank %(name)s deleted. The values of its device stay stored."
-msgstr "Tank %(name)s gelöscht. Die Werte seines Geräts bleiben gespeichert."
+msgstr ""
+"Zisterne %(name)s gelöscht. Die Werte ihres Geräts bleiben gespeichert."
 
-#: views.py:454
+#: views.py:508
 msgid "Another tank uses this device now."
-msgstr "Ein anderer Tank nutzt dieses Gerät jetzt."
+msgstr "Dieses Gerät ist jetzt einer anderen Zisterne zugewiesen."

@@ -674,4 +674,4 @@ def test_german_catalog_is_loaded():
         assert gettext("Air humidity") == "Luftfeuchtigkeit"
         assert gettext("Water pressure") == "Wasserdruck"
         assert gettext("Signal strength") == "Signalstärke"
-        assert gettext("Zero pressure offset") == "Druck-Offset nullen"
+        assert gettext("Zero pressure offset") == "Nullabgleich"

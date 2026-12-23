@@ -241,13 +241,26 @@ def _suggested_zero_offset_pa(tank, reported: dict) -> float | None:
     return calc_zero_offset_pa(tank.water_kpa, tank.air_kpa, _current_offset_pa(reported))
 
 
+RESOURCE_LABELS = {
+    0: gettext_lazy("Sampling Interval"),
+    REPORT_INTERVAL_RESOURCE: gettext_lazy("Report Interval"),
+    PRESSURE_OFFSET_RESOURCE: gettext_lazy("Pressure Zero Offset"),
+}
+
+
 def _is_short_report(resource_id: int, seconds) -> bool:
     return resource_id == REPORT_INTERVAL_RESOURCE and seconds < SHORT_REPORT_INTERVAL_S
 
 
 def _device_row(rt: ResourceType, reported) -> dict:
     value = reported.get_value() if reported else None
-    row = {"type": rt, "reported": reported, "value": value, "units": rt.units}
+    row = {
+        "type": rt,
+        "label": RESOURCE_LABELS.get(rt.resource_id, rt.name),
+        "reported": reported,
+        "value": value,
+        "units": rt.units,
+    }
     if rt.resource_id in INTERVAL_RESOURCES:
         row["units"] = "min"
         row["max"] = INTERVAL_MAX_MIN

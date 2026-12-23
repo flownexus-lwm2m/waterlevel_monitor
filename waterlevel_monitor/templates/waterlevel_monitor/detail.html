@@ -111,7 +111,7 @@
         <form class="wl-write mb-3" method="post" action="{% url 'waterlevel:write_device' tank.pk %}">
           {% csrf_token %}
           <input type="hidden" name="resource" value="{{ row.type.resource_id }}">
-          <label class="form-label" for="wl-res-{{ row.type.resource_id }}">{{ row.type.name }}{% if row.units %} ({{ row.units }}){% endif %}</label>
+          <label class="form-label" for="wl-res-{{ row.type.resource_id }}">{{ row.label }}{% if row.units %} ({{ row.units }}){% endif %}</label>
           <div class="input-group">
             <input class="form-control" id="wl-res-{{ row.type.resource_id }}" name="value" {% if row.max %}type="number" min="1" max="{{ row.max }}" step="1"{% else %}inputmode="decimal"{% endif %} required value="{% if row.reported %}{{ row.value }}{% endif %}"{% if not can_operate %} disabled{% endif %}>
             <button class="btn" type="submit"{% if not can_operate %} disabled{% endif %}>{% icon "send" %}{% translate "Write" %}</button>
