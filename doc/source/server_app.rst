@@ -127,6 +127,10 @@ Pages
   is clamped to 0 m above the sensor. Smaller differences are in the sensor
   tolerance and show no warning.
 
+The sidebar shows the version of the installed app package above the flownexus
+version. The build reads it from the root ``VERSION`` file, which also sets the
+firmware version. The firmware on a device can have a different version.
+
 The history shows one value at a time: fill level (default), water
 temperature, air temperature, water pressure, air pressure or battery level,
 plus air humidity (``3304/0/5700``) and signal strength (``4/0/2``) when the

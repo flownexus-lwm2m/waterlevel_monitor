@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+from importlib.metadata import version
+
 from django.utils.translation import gettext_lazy as _
 from fleet.metrics import BELOW, DISTRIBUTION, Metric
 from ui.customer_apps import CustomerAppConfig
@@ -19,6 +21,7 @@ class WaterlevelMonitorConfig(CustomerAppConfig):
     name = "waterlevel_monitor"
     verbose_name = _("Waterlevel Monitor")
     slug = "waterlevel"
+    version = version("waterlevel-monitor")
     default = True
     default_auto_field = "django.db.models.BigAutoField"
     theme_css = "waterlevel_monitor/theme.css"

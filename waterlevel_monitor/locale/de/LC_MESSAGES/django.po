@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: waterlevel-monitor\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 12:57+0000\n"
+"POT-Creation-Date: 2026-12-23 15:34+0000\n"
 "PO-Revision-Date: 2026-12-17 00:00+0000\n"
 "Last-Translator: flownexus contributors\n"
 "Language-Team: German\n"
@@ -14,11 +14,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: apps.py:20
+#: apps.py:22
 msgid "Waterlevel Monitor"
 msgstr "Waterlevel Monitor"
 
-#: apps.py:29
+#: apps.py:32
 msgid "Tank fill level"
 msgstr "Zisternenfüllstand"
 
@@ -45,7 +45,7 @@ msgid "No device"
 msgstr "Kein Gerät"
 
 #: history.py:61 templates/waterlevel_monitor/partials/tank_stats.html:2
-#: tests/test_views.py:672
+#: tests/test_views.py:679
 msgid "Fill level"
 msgstr "Füllstand"
 
@@ -56,16 +56,16 @@ msgstr "Wassertemperatur"
 
 #: history.py:64 templates/waterlevel_monitor/index.html:33
 #: templates/waterlevel_monitor/partials/tank_stats.html:6
-#: tests/test_views.py:673
+#: tests/test_views.py:680
 msgid "Air temperature"
 msgstr "Lufttemperatur"
 
-#: history.py:66 tests/test_views.py:674
+#: history.py:66 tests/test_views.py:681
 msgid "Air humidity"
 msgstr "Luftfeuchtigkeit"
 
 #: history.py:68 templates/waterlevel_monitor/detail.html:148
-#: tests/test_views.py:675
+#: tests/test_views.py:682
 msgid "Water pressure"
 msgstr "Wasserdruck"
 
@@ -78,7 +78,7 @@ msgstr "Luftdruck"
 msgid "Battery"
 msgstr "Batterie"
 
-#: history.py:71 tests/test_views.py:676
+#: history.py:71 tests/test_views.py:683
 msgid "Signal strength"
 msgstr "Signalstärke"
 
@@ -143,11 +143,11 @@ msgstr "Zisternen"
 msgid "Manage tanks"
 msgstr "Zisternen verwalten"
 
-#: templates/waterlevel_monitor/base.html:22
+#: templates/waterlevel_monitor/base.html:24
 msgid "All sites (read-only)."
 msgstr "Alle Standorte (nur lesen)."
 
-#: templates/waterlevel_monitor/base.html:22
+#: templates/waterlevel_monitor/base.html:24
 msgid "Select a site to make changes."
 msgstr "Wähle einen Standort, um etwas zu ändern."
 
@@ -296,7 +296,7 @@ msgstr "Gemeldet"
 msgid "Not reported by the device"
 msgstr "Vom Gerät nicht gemeldet"
 
-#: templates/waterlevel_monitor/detail.html:127 tests/test_views.py:677
+#: templates/waterlevel_monitor/detail.html:127 tests/test_views.py:684
 msgid "Zero pressure offset"
 msgstr "Nullabgleich"
 

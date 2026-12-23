@@ -5,6 +5,7 @@
 #
 
 from datetime import timedelta
+from importlib.metadata import version
 
 import pytest
 from django.apps import apps
@@ -168,6 +169,12 @@ def test_index_shows_tank_level(client, viewer, tank):
     assert "Unassigned pressure devices" not in content
     assert "waterlevel_monitor/theme.css" in content
     assert f"site.{tank.site_id}.data" in content
+
+
+def test_sidebar_shows_app_version(client, viewer):
+    client.force_login(viewer)
+    content = client.get(reverse("waterlevel:index")).content.decode()
+    assert f"Waterlevel Monitor v{version('waterlevel-monitor')}</div>" in content
 
 
 def test_index_hides_tanks_of_other_sites(client, viewer, tank):
