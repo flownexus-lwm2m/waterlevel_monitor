@@ -149,9 +149,12 @@ the range. The tank cards show the fill level of the last 24 hours as a small
 chart of the same type.
 
 The device configuration form shows each writable resource of object 42769
-with its last reported value. A write goes to the flownexus operation queue,
-and the device gets it when it is online. When both water and air pressure are
-reported, **Zero offset** calculates the pressure offset
+with its last reported value. The form shows the sampling and report interval
+in minutes and accepts 1 to 1440 whole minutes. The app converts them to
+seconds, the unit of the LwM2M resources. A report interval below 10 minutes
+shows a warning that the battery life is shorter. A write goes to the flownexus
+operation queue, and the device gets it when it is online. When both water and
+air pressure are reported, **Zero offset** calculates the pressure offset
 (``current_offset + (p_air − p_water) × 1000`` Pa) and, after confirmation,
 queues a write to ``42769/0/2``. This compensates the static tolerance between
 the two pressure sensors; altitude and weather changes cancel out automatically

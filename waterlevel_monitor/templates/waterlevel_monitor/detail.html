@@ -111,12 +111,13 @@
         <form class="wl-write mb-3" method="post" action="{% url 'waterlevel:write_device' tank.pk %}">
           {% csrf_token %}
           <input type="hidden" name="resource" value="{{ row.type.resource_id }}">
-          <label class="form-label" for="wl-res-{{ row.type.resource_id }}">{{ row.type.name }}{% if row.type.units %} ({{ row.type.units }}){% endif %}</label>
+          <label class="form-label" for="wl-res-{{ row.type.resource_id }}">{{ row.type.name }}{% if row.units %} ({{ row.units }}){% endif %}</label>
           <div class="input-group">
-            <input class="form-control" id="wl-res-{{ row.type.resource_id }}" name="value" inputmode="decimal" required value="{% if row.reported %}{{ row.reported.get_value }}{% endif %}"{% if not can_operate %} disabled{% endif %}>
+            <input class="form-control" id="wl-res-{{ row.type.resource_id }}" name="value" {% if row.max %}type="number" min="1" max="{{ row.max }}" step="1"{% else %}inputmode="decimal"{% endif %} required value="{% if row.reported %}{{ row.value }}{% endif %}"{% if not can_operate %} disabled{% endif %}>
             <button class="btn" type="submit"{% if not can_operate %} disabled{% endif %}>{% icon "send" %}{% translate "Write" %}</button>
           </div>
           <div class="form-hint">{% if row.reported %}{% translate "Reported" %} {% ui_time row.reported.timestamp_created "recent" %}{% else %}{% translate "Not reported by the device" %}{% endif %}</div>
+          {% if row.warning %}<div class="fnx-callout fnx-tone-warning mt-2">{% icon "alert-triangle" %}<div class="fnx-callout-body">{{ row.warning }}</div></div>{% endif %}
         </form>
         {% endfor %}
       </div>

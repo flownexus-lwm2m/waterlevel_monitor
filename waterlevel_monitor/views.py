@@ -31,7 +31,11 @@ from .history import DEFAULT_METRIC, METRICS, history_chart
 from .models import Tank
 from .tanks import (
     CONFIG_OBJECT,
+    INTERVAL_MAX_MIN,
+    INTERVAL_RESOURCES,
     PRESSURE_OFFSET_RESOURCE,
+    REPORT_INTERVAL_RESOURCE,
+    SHORT_REPORT_INTERVAL_S,
     add_tank,
     assign,
     assignable_endpoints,
@@ -53,6 +57,7 @@ RANGES = {
 DEFAULT_RANGE = "24h"
 CUSTOM_RANGE = "custom"
 RANGE_FORM_ID = "wl-range-form"
+SHORT_REPORT_WARNING = gettext_lazy("A report interval below 10 minutes shortens the battery life.")
 
 
 @dataclass(frozen=True)
@@ -236,6 +241,31 @@ def _suggested_zero_offset_pa(tank, reported: dict) -> float | None:
     return calc_zero_offset_pa(tank.water_kpa, tank.air_kpa, _current_offset_pa(reported))
 
 
+def _is_short_report(resource_id: int, seconds) -> bool:
+    return resource_id == REPORT_INTERVAL_RESOURCE and seconds < SHORT_REPORT_INTERVAL_S
+
+
+def _device_row(rt: ResourceType, reported) -> dict:
+    value = reported.get_value() if reported else None
+    row = {"type": rt, "reported": reported, "value": value, "units": rt.units}
+    if rt.resource_id in INTERVAL_RESOURCES:
+        row["units"] = "min"
+        row["max"] = INTERVAL_MAX_MIN
+        if value is not None:
+            row["value"] = f"{round(value / 60, 2):g}"
+            if _is_short_report(rt.resource_id, value):
+                row["warning"] = SHORT_REPORT_WARNING
+    return row
+
+
+def _interval_seconds(text: str) -> int | None:
+    try:
+        minutes = int(text)
+    except ValueError:
+        return None
+    return minutes * 60 if 1 <= minutes <= INTERVAL_MAX_MIN else None
+
+
 def _detail(request, tank, *, config_form=None, status=200):
     period = _history_range(request)
     metric = request.GET.get("metric", DEFAULT_METRIC)
@@ -246,7 +276,7 @@ def _detail(request, tank, *, config_form=None, status=200):
     reported = device_config(endpoint) if endpoint else {}
     device_rows = (
         [
-            {"type": rt, "reported": reported.get(rt.resource_id)}
+            _device_row(rt, reported.get(rt.resource_id))
             for rt in ResourceType.objects.filter(object_id=CONFIG_OBJECT).order_by("resource_id")
             if rt.writable
         ]
@@ -314,10 +344,19 @@ def write_device(request, pk):
     if not form.is_valid():
         messages.error(request, _("Enter a value."))
         return redirect("waterlevel:detail", pk=pk)
-    path = f"/{CONFIG_OBJECT}/0/{form.cleaned_data['resource']}"
+    resource, value = form.cleaned_data["resource"], form.cleaned_data["value"]
+    if resource in INTERVAL_RESOURCES:
+        value = _interval_seconds(value)
+        if value is None:
+            messages.error(
+                request,
+                _("Enter whole minutes from 1 to %(max)s.") % {"max": INTERVAL_MAX_MIN},
+            )
+            return redirect("waterlevel:detail", pk=pk)
+    path = f"/{CONFIG_OBJECT}/0/{resource}"
     principal = services.Principal.for_user(request.user)
     try:
-        services.queue_write(principal, tank.endpoint.endpoint, path, form.cleaned_data["value"])
+        services.queue_write(principal, tank.endpoint.endpoint, path, value)
     except (ServicePermissionDenied, NotFound) as exc:
         raise PermissionDenied from exc
     except InvalidRequest as exc:
@@ -328,6 +367,8 @@ def write_device(request, pk):
             _("Write to %(path)s queued. The device applies it when it is online.")
             % {"path": path},
         )
+        if _is_short_report(resource, value):
+            messages.warning(request, SHORT_REPORT_WARNING)
     return redirect("waterlevel:detail", pk=pk)
 
 

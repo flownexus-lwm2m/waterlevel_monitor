@@ -112,7 +112,7 @@ def make_device(site, resource_types, name="tank-1", depth=1.0):
             float_value=value,
             timestamp_created=latest,
         )
-    for rt, value in ((resource_types["sampling"], 10), (resource_types["battery"], 15)):
+    for rt, value in ((resource_types["sampling"], 120), (resource_types["battery"], 15)):
         LatestResource.objects.create(
             endpoint=endpoint,
             resource_type=rt,
@@ -295,7 +295,8 @@ def test_detail_shows_chart_and_device_config(client, viewer, tank):
     assert "data-ui-chart" in content
     assert "Air temperature" in content
     assert "18.2 °C" in content
-    assert "Sampling Interval" in content
+    assert "Sampling Interval (min)" in content
+    assert 'max="1440" step="1" required value="2"' in content
     assert "tank-1" in content
     assert "disabled" in content
 
@@ -588,13 +589,39 @@ def test_operator_queues_device_write(client, operator, tank, django_capture_on_
     assert response.status_code == 302
     operation = EndpointOperation.objects.get()
     assert operation.resource_type.object_id == 42769
-    assert operation.int_value == 5
+    assert operation.int_value == 300
 
 
-def test_invalid_device_write_is_rejected(client, operator, tank):
+@pytest.mark.parametrize(("minutes", "warns"), [(9, True), (10, False)])
+def test_short_report_interval_warns_about_battery_life(
+    client, operator, tank, device, resource_types, minutes, warns
+):
+    warning = "A report interval below 10 minutes shortens the battery life."
+    client.force_login(operator)
+    response = client.post(
+        reverse("waterlevel:write_device", args=[tank.pk]),
+        {"resource": "1", "value": str(minutes)},
+        follow=True,
+    )
+    assert EndpointOperation.objects.get().int_value == minutes * 60
+    assert (warning in response.content.decode()) is warns
+
+    LatestResource.objects.create(
+        endpoint=device,
+        resource_type=resource_types["report"],
+        instance_id=0,
+        int_value=minutes * 60,
+        timestamp_created=timezone.now(),
+    )
+    content = client.get(reverse("waterlevel:detail", args=[tank.pk])).content.decode()
+    assert (warning in content) is warns
+
+
+@pytest.mark.parametrize("value", ["-1", "0", "0.5", "1441", "abc"])
+def test_invalid_device_write_is_rejected(client, operator, tank, value):
     client.force_login(operator)
     url = reverse("waterlevel:write_device", args=[tank.pk])
-    client.post(url, {"resource": "0", "value": "-1"})
+    client.post(url, {"resource": "0", "value": value})
     assert not EndpointOperation.objects.exists()
 
 

@@ -527,6 +527,13 @@ msgstr "Tankeinstellungen gespeichert."
 msgid "Enter a value."
 msgstr "Gib einen Wert ein."
 
+#, python-format
+msgid "Enter whole minutes from 1 to %(max)s."
+msgstr "Gib ganze Minuten von 1 bis %(max)s ein."
+
+msgid "A report interval below 10 minutes shortens the battery life."
+msgstr "Ein Sendeintervall unter 10 Minuten verkürzt die Batterielaufzeit."
+
 #: views.py:328
 #, python-format
 msgid "Write to %(path)s queued. The device applies it when it is online."
