@@ -394,6 +394,20 @@ def test_detail_warns_when_water_pressure_is_below_air_pressure(
     assert "Only continue when the water sensor is out of the water" in content
 
 
+@pytest.mark.parametrize(("water_kpa", "warns"), [(101.0, False), (100.99, True)])
+def test_detail_warns_only_above_the_pressure_tolerance(
+    client, viewer, tank, device, resource_types, water_kpa, warns
+):
+    pressure = LatestResource.objects.filter(
+        endpoint=device, resource_type=resource_types["pressure"]
+    )
+    pressure.filter(instance_id=0).update(float_value=water_kpa)
+    pressure.filter(instance_id=1).update(float_value=101.3)
+    client.force_login(viewer)
+    content = client.get(reverse("waterlevel:detail", args=[tank.pk])).content.decode()
+    assert ("Water pressure is below air pressure" in content) is warns
+
+
 @pytest.mark.parametrize("key", ["6h", "24h", "7d", "30d", "1y"])
 def test_detail_shows_history_of_each_preset(client, viewer, tank, key):
     client.force_login(viewer)

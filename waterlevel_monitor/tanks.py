@@ -52,6 +52,8 @@ RADIO_SIGNAL_STRENGTH = 2
 LOW_BATTERY_PERCENT = 20
 # Used until the device reports the air pressure (3323/1).
 STANDARD_AIR_KPA = 101.325
+# Sensor tolerance (about 3 cm of water) before the pressure warning shows.
+WATER_BELOW_AIR_TOLERANCE_PA = 300.0
 
 
 @dataclass
@@ -93,7 +95,8 @@ class TankState:
 
     @property
     def water_below_air(self) -> bool:
-        return self.pressure_diff_pa is not None and self.pressure_diff_pa < 0.0
+        diff = self.pressure_diff_pa
+        return diff is not None and round(diff, 1) < -WATER_BELOW_AIR_TOLERANCE_PA
 
     @property
     def battery_v(self) -> float | None:

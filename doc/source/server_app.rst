@@ -122,8 +122,10 @@ Pages
   values, history, tank settings form, and device configuration
   (``42769/0``). A tile selects the value that the history shows. The battery
   tile also shows the battery voltage (``3/0/7/0``) when the device reports it.
-  If the water pressure is below the air pressure, a warning callout above the
-  tiles explains that the depth is clamped to 0 m above the sensor.
+  If the water pressure is more than 300 Pa (approximately 3 cm of water) below
+  the air pressure, a warning callout above the tiles explains that the depth
+  is clamped to 0 m above the sensor. Smaller differences are in the sensor
+  tolerance and show no warning.
 
 The history shows one value at a time: fill level (default), water
 temperature, air temperature, water pressure, air pressure or battery level,
