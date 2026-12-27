@@ -95,7 +95,8 @@ deployment, set the repository variable ``FLOWNEXUS_CUSTOMER_APPS`` to the
 same list as JSON. See `Customer Apps
 <https://docs.flownexus.org/admin/deployment.html#admin-customer-apps>`_ and
 `Configuration <https://docs.flownexus.org/reference/configuration.html>`_ in
-the flownexus documentation.
+the flownexus documentation. For flashing and provisioning a Thingy:91 against
+your own deployment, see :ref:`firmware-credentials`.
 
 .. note::
 
