@@ -50,6 +50,20 @@ STORE_ATTEMPTS = 3
 CRED_DONE_RE = re.compile(r"^cred: (ok|error) (-?\d+)$", re.MULTILINE)
 
 
+DEFAULT_PORT_GLOB = "usb-Nordic_Semiconductor_Thingy*-if01"
+SERIAL_BY_ID = Path("/dev/serial/by-id")
+
+
+def discover_port(by_id: Path = SERIAL_BY_ID) -> str:
+    matches = sorted(by_id.glob(DEFAULT_PORT_GLOB)) if by_id.is_dir() else []
+    if len(matches) == 1:
+        return str(matches[0])
+    if not matches:
+        raise ProvisionError(f"no Thingy:91 shell port found under {by_id}; pass --port")
+    ports = ", ".join(str(p) for p in matches)
+    raise ProvisionError(f"multiple Thingy:91 shell ports found ({ports}); pass --port")
+
+
 class ProvisionError(Exception):
     pass
 
@@ -128,7 +142,10 @@ class Shell:
             # Match only complete lines
             if done.search(text[: text.rfind("\n") + 1]):
                 return text
-        raise ProvisionError(f"timeout after {command.split('=')[0]!r}")
+        raise ProvisionError(
+            f"timeout after {command.split('=')[0]!r} "
+            "(check that the shell build is flashed and the -if01 port is selected)"
+        )
 
     def at(self, command: str, timeout: float = 10.0, check: bool = True) -> str:
         response = self.run(f"at {command}", AT_DONE_RE, timeout)
@@ -188,8 +205,13 @@ def provision(
 
     csr = parse_keygen(shell.at(keygen_command(tag, endpoint), timeout=60))
     log("Device key generated in the modem")
-    shell.store("cert", sign(endpoint, csr))
-    shell.store("ca", root_ca)
+    try:
+        shell.store("cert", sign(endpoint, csr))
+        shell.store("ca", root_ca)
+    except Exception as exc:
+        raise ProvisionError(
+            f"{exc} (modem key is already stored in sec_tag {tag}; re-run with --force)"
+        ) from exc
 
     present = parse_cred_types(shell.at(f"AT%CMNG=1,{tag}"), tag)
     if not {CA, CERT, KEY} <= present:
@@ -225,7 +247,10 @@ def pki_signer(flownexus_dir: Path, ca_dir: Path, out_dir: Path) -> Callable[[st
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--port", required=True, help="serial port of the shell")
+    parser.add_argument(
+        "--port",
+        help="serial port of the shell (default: auto-detect single Thingy:91 -if01 port)",
+    )
     parser.add_argument("--ca-dir", type=Path, required=True, help="CA directory of pki.py")
     parser.add_argument(
         "--flownexus-dir",
@@ -244,10 +269,11 @@ def main(argv: list[str] | None = None) -> int:
     ca_dir = args.ca_dir.expanduser().resolve()
     out_dir = (args.out_dir or ca_dir.parent / "devices").expanduser().resolve()
     try:
+        port_path = args.port or discover_port()
         root_ca = (ca_dir / "ca-root.pem").read_bytes()
         out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         sign = pki_signer(args.flownexus_dir.expanduser().resolve(), ca_dir, out_dir)
-        with serial.Serial(args.port, 115200, timeout=0.1, write_timeout=5) as port:
+        with serial.Serial(port_path, 115200, timeout=0.1, write_timeout=5) as port:
             shell = Shell(port)
             port.write(b"\x03")  # discard a partly typed line
             time.sleep(0.2)

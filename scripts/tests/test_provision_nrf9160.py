@@ -207,3 +207,14 @@ def test_chunks_decode_independently():
     parts = list(prov.chunks(CHAIN))
     assert all(len(p) <= prov.CHUNK_LEN and len(p) % 4 == 0 for p in parts)
     assert b"".join(base64.b64decode(p) for p in parts) == CHAIN
+
+
+def test_discover_port(tmp_path):
+    with pytest.raises(prov.ProvisionError, match="no Thingy:91"):
+        prov.discover_port(tmp_path)
+    p1 = tmp_path / "usb-Nordic_Semiconductor_Thingy91_111-if01"
+    p1.write_text("")
+    assert prov.discover_port(tmp_path) == str(p1)
+    (tmp_path / "usb-Nordic_Semiconductor_Thingy91_222-if01").write_text("")
+    with pytest.raises(prov.ProvisionError, match="multiple Thingy:91"):
+        prov.discover_port(tmp_path)
