@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=fe40d95d"></script>
+    <script src="_static/documentation_options.js?v=45bc5b40"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>document.addEventListener("DOMContentLoaded", () => {
@@ -69,7 +69,7 @@
     <link rel="prev" title="Waterlevel Monitor" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v1.3.2" />
+  <meta name="docsearch:version" content="v1.3.3" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -640,9 +640,13 @@ so the server stores them with their sampling time:</p>
 <li><p>A message holds at most <code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_COAP_MAX_MSG_SIZE</span></code> bytes (950 on the
 Thingy:91). The engine splits more samples into several messages. For each
 split it logs the errors <code class="docutils literal notranslate"><span class="pre">unable</span> <span class="pre">to</span> <span class="pre">encode</span> <span class="pre">senml</span> <span class="pre">cbor</span> <span class="pre">msg</span></code> or
-<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_RW_SENML_CBOR_RECORDS</span> <span class="pre">too</span> <span class="pre">small</span></code>, which are harmless. If
-samples remain after the engine message pool (10 messages) is used up, the
-device sends again 1 s after the next acknowledgement.</p></li>
+<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_RW_SENML_CBOR_RECORDS</span> <span class="pre">too</span> <span class="pre">small</span></code>, which are harmless. When
+the cache holds more samples per resource than fit in one composite
+<code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_RW_SENML_CBOR_RECORDS</span></code> pass (more than 18 on the Thingy:91),
+the firmware sends the live resources once and drains each cached resource in
+its own Send so the engine split limit stays within 950 bytes. If samples
+remain after the engine message pool (10 messages) is used up, the device
+flushes the remaining cached resources 1 s after the next acknowledgement.</p></li>
 <li><p>Block-wise transfer is off. In Queue Mode, the engine buffers a Send until the
 registration update is complete and then sends it without a split into blocks,
 so the modem refuses a message above 1 kB (<code class="docutils literal notranslate"><span class="pre">err</span> <span class="pre">22</span></code>).</p></li>

@@ -53,7 +53,9 @@ Status
   build-only tests. ``firmware/tests/lps28dfw_emul`` tests the emulator and
   the driver in both full-scale modes. ``firmware/tests/persistence`` tests
   object 42769 validation, NVS persistence, corrupt-record handling, factory
-  reset and the recovery boot counter.
+  reset and the recovery boot counter. ``firmware/tests/cache_split`` tests
+  15-sample, 60-sample and full 120-sample cached reports at 60 s spacing
+  within the 950 B CoAP message limit.
 - **Provisioning script:** ``scripts/tests`` tests
   ``scripts/provision_nrf9160.py`` against an emulated device shell
   (``make test-scripts``). The modem commands themselves need a Thingy:91.
