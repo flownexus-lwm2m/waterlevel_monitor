@@ -247,9 +247,13 @@ so the server stores them with their sampling time:
 - A message holds at most ``CONFIG_LWM2M_COAP_MAX_MSG_SIZE`` bytes (950 on the
   Thingy:91). The engine splits more samples into several messages. For each
   split it logs the errors ``unable to encode senml cbor msg`` or
-  ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS too small``, which are harmless. If
-  samples remain after the engine message pool (10 messages) is used up, the
-  device sends again 1 s after the next acknowledgement.
+  ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS too small``, which are harmless. When
+  the cache holds more samples per resource than fit in one composite
+  ``CONFIG_LWM2M_RW_SENML_CBOR_RECORDS`` pass (more than 18 on the Thingy:91),
+  the firmware sends the live resources once and drains each cached resource in
+  its own Send so the engine split limit stays within 950 bytes. If samples
+  remain after the engine message pool (10 messages) is used up, the device
+  flushes the remaining cached resources 1 s after the next acknowledgement.
 - Block-wise transfer is off. In Queue Mode, the engine buffers a Send until the
   registration update is complete and then sends it without a split into blocks,
   so the modem refuses a message above 1 kB (``err 22``).

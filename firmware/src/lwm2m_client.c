@@ -114,6 +114,27 @@ static const struct lwm2m_obj_path cached_paths[] = {
 #endif
 };
 
+static const struct lwm2m_obj_path live_paths[] = {
+	LWM2M_OBJ(IPSO_OBJECT_TEMP_SENSOR_ID, WATER_INST, SENSOR_VALUE_RID),
+	LWM2M_OBJ(3, 0, 9),
+#if defined(CONFIG_ADP536X)
+	LWM2M_OBJ(3, 0, 7, 0),
+#endif
+#if defined(CONFIG_MODEM_INFO)
+	/* RSRP, RSRQ, and SINR */
+	LWM2M_OBJ(4, 0, 2),
+	LWM2M_OBJ(4, 0, 3),
+	LWM2M_OBJ(4, 0, 11),
+#endif
+};
+BUILD_ASSERT(ARRAY_SIZE(cached_paths) + ARRAY_SIZE(live_paths) == ARRAY_SIZE(report_paths),
+	     "cached_paths and live_paths must partition report_paths");
+
+/* Keep composite Sends below CONFIG_LWM2M_RW_SENML_CBOR_RECORDS */
+#define CACHE_COMPOSITE_MAX                                                                        \
+	((CONFIG_LWM2M_RW_SENML_CBOR_RECORDS - ARRAY_SIZE(live_paths) - 1U) /                      \
+	 ARRAY_SIZE(cached_paths))
+
 static struct lwm2m_time_series_elem cache_buf[ARRAY_SIZE(cached_paths)]
 					       [CONFIG_WATERLEVEL_CACHE_ENTRIES];
 /* Read positions of the caches up to which the server has all samples */
@@ -344,6 +365,15 @@ static void cache_sync(void)
 }
 #endif
 
+#if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
+static int path_cached(const struct lwm2m_obj_path *path)
+{
+	int free_slots = lwm2m_cache_free_slots_get(path);
+
+	return free_slots >= 0 ? CONFIG_WATERLEVEL_CACHE_ENTRIES - free_slots : 0;
+}
+#endif
+
 /* Largest number of samples that one cached resource holds */
 int lwm2m_client_cached(void)
 {
@@ -351,11 +381,7 @@ int lwm2m_client_cached(void)
 
 #if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
 	ARRAY_FOR_EACH_PTR(cached_paths, p) {
-		int free_slots = lwm2m_cache_free_slots_get(p);
-
-		if (free_slots >= 0) {
-			cached = MAX(cached, CONFIG_WATERLEVEL_CACHE_ENTRIES - free_slots);
-		}
+		cached = MAX(cached, path_cached(p));
 	}
 #endif
 	return cached;
@@ -408,11 +434,39 @@ static int send_paths(const struct lwm2m_obj_path *paths, size_t count)
 	return ret;
 }
 
-static void report(void)
+#if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
+static void send_cached_individually(void)
+{
+	ARRAY_FOR_EACH_PTR(cached_paths, p) {
+		if (path_cached(p) == 0) {
+			continue;
+		}
+		if (send_paths(p, 1) < 0) {
+			break;
+		}
+	}
+}
+#endif
+
+static void report(bool include_live)
 {
 	if (!link.have_sample) {
 		return;
 	}
+#if defined(CONFIG_LWM2M_RESOURCE_DATA_CACHE_SUPPORT)
+	int cached = lwm2m_client_cached();
+
+	if (!include_live || cached > (int)CACHE_COMPOSITE_MAX) {
+		atomic_set(&backlog, 1);
+		if (!include_live || send_paths(live_paths, ARRAY_SIZE(live_paths)) == 0) {
+			send_cached_individually();
+		}
+		atomic_set(&backlog, lwm2m_client_cached() > 0);
+		return;
+	}
+#else
+	ARG_UNUSED(include_live);
+#endif
 	if (send_paths(report_paths, ARRAY_SIZE(report_paths)) == 0) {
 		LOG_INF("Sent %zu resources", ARRAY_SIZE(report_paths));
 	}
@@ -687,7 +741,7 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 				switch (msg.cmd.cmd) {
 				case APP_CMD_REPORT_NOW:
 					if (can_send()) {
-						report();
+						report(true);
 					}
 					break;
 				case APP_CMD_FLUSH:
@@ -731,7 +785,7 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 			if (can_send()) {
 				report_registration();
 				if (lwm2m_client_cached() > 0) {
-					report();
+					report(true);
 				}
 			}
 		}
@@ -739,13 +793,13 @@ static void lwm2m_thread(void *p1, void *p2, void *p3)
 			flush_due = sys_timepoint_calc(K_FOREVER);
 			if (can_send() && lwm2m_client_cached() > 0) {
 				LOG_INF("Flushing %d cached samples", lwm2m_client_cached());
-				report();
+				report(false);
 			}
 		}
 		if (sys_timepoint_expired(next_report)) {
 			next_report = sys_timepoint_calc(K_SECONDS(cfg.report_s));
 			if (can_send()) {
-				report();
+				report(true);
 			} else {
 				LOG_INF("Offline, %d samples cached", lwm2m_client_cached());
 			}
