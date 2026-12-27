@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=45bc5b40"></script>
+    <script src="_static/documentation_options.js?v=3836d8c8"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>document.addEventListener("DOMContentLoaded", () => {
@@ -69,7 +69,7 @@
     <link rel="prev" title="Waterlevel Monitor" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v1.3.3" />
+  <meta name="docsearch:version" content="v1.3.3-2-g37fa122" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1031,8 +1031,15 @@ for LwM2M DTLS and HTTPS FOTA:</p>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">scripts/provision_nrf9160.py</span></code> provisions a device over the USB shell. It
 needs the CA directory of the flownexus deployment, a flownexus checkout next
-to this repository (or <code class="docutils literal notranslate"><span class="pre">--flownexus-dir</span></code>) and the build with shell:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>uv<span class="w"> </span>run<span class="w"> </span>scripts/provision_nrf9160.py<span class="w"> </span>--port<span class="w"> </span>/dev/serial/by-id/usb-Nordic_Semiconductor_Thingy*-if01<span class="w"> </span>--ca-dir<span class="w"> </span>~/flownexus-pki/ca
+to this repository (or <code class="docutils literal notranslate"><span class="pre">--flownexus-dir</span></code>) and the build with shell. If a
+single Thingy:91 is attached, <code class="docutils literal notranslate"><span class="pre">--port</span></code> can be omitted:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>uv<span class="w"> </span>run<span class="w"> </span>scripts/provision_nrf9160.py<span class="w"> </span>--ca-dir<span class="w"> </span>~/flownexus-pki/ca
+</pre></div>
+</div>
+<p>To point a self-hosted build at your own <code class="docutils literal notranslate"><span class="pre">FLOWNEXUS_DASHBOARD_HOST</span></code> instead
+of the default <code class="docutils literal notranslate"><span class="pre">dashboard.flownexus.org</span></code>, pass <code class="docutils literal notranslate"><span class="pre">CONFIG_LWM2M_APP_SERVER</span></code>
+when building:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">host:~/workspace/waterlevel_monitor$ </span>make<span class="w"> </span>build-thingy91<span class="w"> </span><span class="nv">THINGY91_ARGS</span><span class="o">=</span><span class="s1">'-DCONFIG_LWM2M_APP_SERVER="coaps://&lt;FLOWNEXUS_DASHBOARD_HOST&gt;:5684"'</span>
 </pre></div>
 </div>
 <p>The script does these steps:</p>

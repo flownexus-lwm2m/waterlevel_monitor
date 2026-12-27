@@ -610,11 +610,20 @@ for LwM2M DTLS and HTTPS FOTA:
 
 ``scripts/provision_nrf9160.py`` provisions a device over the USB shell. It
 needs the CA directory of the flownexus deployment, a flownexus checkout next
-to this repository (or ``--flownexus-dir``) and the build with shell:
+to this repository (or ``--flownexus-dir``) and the build with shell. If a
+single Thingy:91 is attached, ``--port`` can be omitted:
 
 .. code-block:: console
 
-   host:~/workspace/waterlevel_monitor$ uv run scripts/provision_nrf9160.py --port /dev/serial/by-id/usb-Nordic_Semiconductor_Thingy*-if01 --ca-dir ~/flownexus-pki/ca
+   host:~/workspace/waterlevel_monitor$ uv run scripts/provision_nrf9160.py --ca-dir ~/flownexus-pki/ca
+
+To point a self-hosted build at your own ``FLOWNEXUS_DASHBOARD_HOST`` instead
+of the default ``dashboard.flownexus.org``, pass ``CONFIG_LWM2M_APP_SERVER``
+when building:
+
+.. code-block:: console
+
+   host:~/workspace/waterlevel_monitor$ make build-thingy91 THINGY91_ARGS='-DCONFIG_LWM2M_APP_SERVER="coaps://<FLOWNEXUS_DASHBOARD_HOST>:5684"'
 
 The script does these steps:
 
