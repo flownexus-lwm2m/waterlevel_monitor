@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=3836d8c8"></script>
+    <script src="_static/documentation_options.js?v=249154d2"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>document.addEventListener("DOMContentLoaded", () => {
@@ -69,7 +69,7 @@
     <link rel="prev" title="Waterlevel Monitor" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v1.3.3-2-g37fa122" />
+  <meta name="docsearch:version" content="v1.3.3-4-gc6b8b65" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -419,9 +419,10 @@ position of the device. The server cannot read them.</p></td>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">5/0</span></code></p></td>
 <td><p>Firmware update over HTTPS Pull (Thingy:91 only, <code class="docutils literal notranslate"><span class="pre">src/fota.c</span></code>).
 The server writes the package URI to <code class="docutils literal notranslate"><span class="pre">5/0/1</span></code>, the device downloads
-the signed image to MCUboot slot 1 with <code class="docutils literal notranslate"><span class="pre">fota_download</span></code> and pushes
-state transitions on <code class="docutils literal notranslate"><span class="pre">5/0/3</span></code> and <code class="docutils literal notranslate"><span class="pre">5/0/5</span></code> with LwM2M Send. Execute
-on <code class="docutils literal notranslate"><span class="pre">5/0/2</span></code> schedules an MCUboot test swap and resets the device.
+the signed image to MCUboot slot 1 with <code class="docutils literal notranslate"><span class="pre">fota_download</span></code> and updates
+<code class="docutils literal notranslate"><span class="pre">5/0/3</span></code> and <code class="docutils literal notranslate"><span class="pre">5/0/5</span></code>. The server must observe <code class="docutils literal notranslate"><span class="pre">5/0</span></code> to receive
+these changes. Execute on <code class="docutils literal notranslate"><span class="pre">5/0/2</span></code> schedules an MCUboot test swap and
+resets the device.
 When <code class="docutils literal notranslate"><span class="pre">CONFIG_MODEM_KEY_MGMT</span></code> is enabled, only <code class="docutils literal notranslate"><span class="pre">https://</span></code> URIs are
 accepted.</p></td>
 </tr>
@@ -663,9 +664,10 @@ reset loses it.</p>
 <ul class="simple">
 <li><p><strong>Firmware update rollback:</strong> MCUboot boots a new image in test mode.
 The device confirms the image only after the first acknowledged Send
-(<code class="docutils literal notranslate"><span class="pre">boot_write_img_confirmed()</span></code>) and then sends <code class="docutils literal notranslate"><span class="pre">5/0/3=0</span></code> and
-<code class="docutils literal notranslate"><span class="pre">5/0/5=1</span></code>. If a watchdog resets the device before confirmation, MCUboot
-reverts to the previous image.</p></li>
+(<code class="docutils literal notranslate"><span class="pre">boot_write_img_confirmed()</span></code>) and then sets <code class="docutils literal notranslate"><span class="pre">5/0/3=0</span></code> and
+<code class="docutils literal notranslate"><span class="pre">5/0/5=1</span></code>, which the server receives through Observe. If a watchdog
+resets the device before confirmation, MCUboot reverts to the previous
+image.</p></li>
 </ul>
 </section>
 <section id="object-42769-resources">
@@ -973,11 +975,12 @@ timeout and 2 s fallback delay so flash page erases during FOTA do not
 trigger a reset.</p></li>
 <li><p><strong>FOTA:</strong> <code class="docutils literal notranslate"><span class="pre">src/fota.c</span></code> implements LwM2M object <code class="docutils literal notranslate"><span class="pre">5/0</span></code> over HTTPS Pull
 using NCS <code class="docutils literal notranslate"><span class="pre">fota_download</span></code> and <code class="docutils literal notranslate"><span class="pre">dfu_target_mcuboot</span></code> (1536 B range
-requests, 5 socket retries, auto-schedule disabled until <code class="docutils literal notranslate"><span class="pre">5/0/2</span></code>). Failed
-Object 5 state Sends retry up to 5 times every 5 s. The download uses the
-device credentials, so the firmware host must have a certificate from the
-deployment PKI (<code class="docutils literal notranslate"><span class="pre">flownexus_fw_require_mtls:</span> <span class="pre">true</span></code>). With a Let’s Encrypt
-certificate on the firmware host, the download fails. Upload
+requests, 5 socket retries, auto-schedule disabled until <code class="docutils literal notranslate"><span class="pre">5/0/2</span></code>). State
+and result are reported through LwM2M Observe on <code class="docutils literal notranslate"><span class="pre">5/0</span></code>, so the flownexus
+server must support Observe. The download uses the device credentials, so
+the firmware host must have a certificate from the deployment PKI
+(<code class="docutils literal notranslate"><span class="pre">flownexus_fw_require_mtls:</span> <span class="pre">true</span></code>). With a Let’s Encrypt certificate on
+the firmware host, the download fails. Upload
 <code class="docutils literal notranslate"><span class="pre">build/thingy91/firmware/zephyr/zephyr.signed.bin</span></code> to flownexus.</p></li>
 </ul>
 <p>The NCS connectivity monitoring code also tries to write the modem firmware
