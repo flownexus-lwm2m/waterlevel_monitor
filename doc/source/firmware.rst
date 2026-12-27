@@ -51,9 +51,10 @@ LwM2M Objects
    * - ``5/0``
      - Firmware update over HTTPS Pull (Thingy:91 only, ``src/fota.c``).
        The server writes the package URI to ``5/0/1``, the device downloads
-       the signed image to MCUboot slot 1 with ``fota_download`` and pushes
-       state transitions on ``5/0/3`` and ``5/0/5`` with LwM2M Send. Execute
-       on ``5/0/2`` schedules an MCUboot test swap and resets the device.
+       the signed image to MCUboot slot 1 with ``fota_download`` and updates
+       ``5/0/3`` and ``5/0/5``. The server must observe ``5/0`` to receive
+       these changes. Execute on ``5/0/2`` schedules an MCUboot test swap and
+       resets the device.
        When ``CONFIG_MODEM_KEY_MGMT`` is enabled, only ``https://`` URIs are
        accepted.
    * - ``3323/0``
@@ -271,9 +272,10 @@ reset loses it.
 
 - **Firmware update rollback:** MCUboot boots a new image in test mode.
   The device confirms the image only after the first acknowledged Send
-  (``boot_write_img_confirmed()``) and then sends ``5/0/3=0`` and
-  ``5/0/5=1``. If a watchdog resets the device before confirmation, MCUboot
-  reverts to the previous image.
+  (``boot_write_img_confirmed()``) and then sets ``5/0/3=0`` and
+  ``5/0/5=1``, which the server receives through Observe. If a watchdog
+  resets the device before confirmation, MCUboot reverts to the previous
+  image.
 
 Object 42769 Resources
 ......................
@@ -539,11 +541,12 @@ Thingy:91
   trigger a reset.
 - **FOTA:** ``src/fota.c`` implements LwM2M object ``5/0`` over HTTPS Pull
   using NCS ``fota_download`` and ``dfu_target_mcuboot`` (1536 B range
-  requests, 5 socket retries, auto-schedule disabled until ``5/0/2``). Failed
-  Object 5 state Sends retry up to 5 times every 5 s. The download uses the
-  device credentials, so the firmware host must have a certificate from the
-  deployment PKI (``flownexus_fw_require_mtls: true``). With a Let's Encrypt
-  certificate on the firmware host, the download fails. Upload
+  requests, 5 socket retries, auto-schedule disabled until ``5/0/2``). State
+  and result are reported through LwM2M Observe on ``5/0``, so the flownexus
+  server must support Observe. The download uses the device credentials, so
+  the firmware host must have a certificate from the deployment PKI
+  (``flownexus_fw_require_mtls: true``). With a Let's Encrypt certificate on
+  the firmware host, the download fails. Upload
   ``build/thingy91/firmware/zephyr/zephyr.signed.bin`` to flownexus.
 
 The NCS connectivity monitoring code also tries to write the modem firmware
